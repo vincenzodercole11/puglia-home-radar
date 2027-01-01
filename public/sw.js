@@ -1,4 +1,4 @@
-const CACHE_NAME = 'puglia-home-radar-v7';
+const CACHE_NAME = 'puglia-home-radar-v8';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first strategy
+// Bypass browser HTTP disk cache (GitHub Pages max-age=600) so installed Home Screen PWA always gets the latest JS/HTML immediately!
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
@@ -46,7 +46,6 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Handle Background Web Push (VAPID) from GitHub Actions hourly monitor
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Puglia Radar · Nuovo Alert',
@@ -79,7 +78,6 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(payload.title, options));
 });
 
-// Focus or open Puglia Radar straight on the notified property
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const listingId = event.notification.data?.listingId || '';

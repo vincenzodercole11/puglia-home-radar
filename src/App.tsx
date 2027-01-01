@@ -883,6 +883,9 @@ export function App() {
               <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
                 Puglia Radar
               </h1>
+              <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                v1.0.7
+              </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
               </span>
@@ -1143,6 +1146,7 @@ export function App() {
               }}
               onChange={(next) => {
                 setFilters(next);
+                setSelectedId(null);
               }}
               onReset={() => {
                 setFilters(INITIAL_FILTERS);
@@ -1219,6 +1223,7 @@ export function App() {
             favoritesCount={favorites.size}
             onChange={(next) => {
               setFilters(next);
+              setSelectedId(null);
               setMapFitTrigger((n) => n + 1);
             }}
             onReset={() => {
@@ -1239,12 +1244,20 @@ export function App() {
             listings={filteredListings}
             totalUnfilteredCount={enrichedListings.length}
             fitTrigger={mapFitTrigger}
+            isVisible={mobileView !== 'list'}
             selectedId={selectedId}
             activeMacroArea={filters.macroArea}
             onSelectListing={(item) => setSelectedId(item.id)}
-            onSelectMacroPreset={(area: MacroAreaId | 'all') =>
-              setFilters({ ...filters, macroArea: area, subZone: 'all', municipality: '' })
-            }
+            onSelectMacroPreset={(area: MacroAreaId | 'all') => {
+              setSelectedId(null);
+              setFilters({
+                ...filters,
+                macroArea: area,
+                provinces: [],
+                subZone: 'all',
+                municipality: '',
+              });
+            }}
             onResetFilters={() => {
               setFilters(INITIAL_FILTERS);
               setSelectedId(null);

@@ -8,6 +8,7 @@ interface PugliaMapProps {
   listings: EnrichedListing[];
   totalUnfilteredCount: number;
   fitTrigger: number;
+  isVisible?: boolean;
   selectedId: string | null;
   activeMacroArea: MacroAreaId | 'all';
   onSelectListing: (listing: EnrichedListing) => void;
@@ -79,10 +80,24 @@ function getPinClassAndBadge(
   return { cls: 'radar-pin-default', badge: item.daysOnMarket <= 7 ? 'NUOVO' : `${item.sqm}mq` };
 }
 
+function isValidCoord(lat: unknown, lng: unknown): boolean {
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= 35 &&
+    lat <= 47 &&
+    lng >= 6 &&
+    lng <= 20
+  );
+}
+
 export const PugliaMap: React.FC<PugliaMapProps> = ({
   listings,
   totalUnfilteredCount,
   fitTrigger,
+  isVisible = true,
   selectedId,
   activeMacroArea,
   onSelectListing,
@@ -95,6 +110,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const markerMapRef = useRef<Map<string, L.Marker>>(new Map());
   const focusRingsLayerRef = useRef<L.LayerGroup | null>(null);
   const gpsLayerRef = useRef<L.LayerGroup | null>(null);
   const rulerLayerRef = useRef<L.LayerGroup | null>(null);
@@ -111,7 +127,48 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   const measureModeRef = useRef(measureMode);
   measureModeRef.current = measureMode;
 
-  // Initialize Leaflet map
+  // Safely apply bounds or center ONLY when map container has real > 0 pixel dimensions, stopping any active animation first!
+  const safelyFrameListings = (targetListings: EnrichedListing[], macro: MacroAreaId | 'all') => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    if (!map || !el || el.clientWidth < 20 || el.clientHeight < 20) return;
+
+    try {
+      map.stop();
+      map.invalidateSize({ animate: false });
+
+      const valid = targetListings.filter((l) => isValidCoord(l.lat, l.lng));
+
+      if (valid.length === 0) {
+        const preset = MAP_PRESETS.find((p) => p.id === macro) || MAP_PRESETS[0];
+        map.setView(preset.center, preset.zoom, { animate: false });
+        return;
+      }
+
+      if (valid.length === 1) {
+        map.setView([valid[0].lat, valid[0].lng], 14, { animate: false });
+        return;
+      }
+
+      if (macro === 'all' && valid.length === totalUnfilteredCount) {
+        map.setView([40.95, 16.95], 8, { animate: false });
+        return;
+      }
+
+      const bounds = L.latLngBounds(valid.map((l) => [l.lat, l.lng] as [number, number]));
+      if (bounds.isValid()) {
+        if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+          map.setView(bounds.getCenter(), 14, { animate: false });
+        } else {
+          map.fitBounds(bounds.pad(0.18), { maxZoom: 14, animate: false });
+        }
+      }
+    } catch {
+      // Never allow Leaflet projection edge cases to crash React
+    }
+  };
+
+  // Initialize Leaflet map once (with zoomAnimation disabled on programmatic transitions to prevent _animatingZoom lockups)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || mapRef.current) return;
@@ -120,6 +177,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       center: [40.95, 16.95],
       zoom: 8,
       zoomControl: false,
+      fadeAnimation: false,
     });
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -141,21 +199,24 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     rulerLayerRef.current = rulerLayer;
     markersLayerRef.current = markers;
 
-    // Distance ruler map click listener
     map.on('click', (ev: L.LeafletMouseEvent) => {
       if (!measureModeRef.current) return;
-      setMeasurePts((prev) => {
-        if (prev.length >= 2) return [ev.latlng];
-        return [...prev, ev.latlng];
-      });
+      setMeasurePts((prev) => (prev.length >= 2 ? [ev.latlng] : [...prev, ev.latlng]));
     });
 
     const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false });
+      if (el.clientWidth > 20 && el.clientHeight > 20) {
+        map.stop();
+        map.invalidateSize({ animate: false });
+      }
     });
     resizeObserver.observe(el);
 
-    setTimeout(() => map.invalidateSize(), 150);
+    setTimeout(() => {
+      if (el.clientWidth > 20 && el.clientHeight > 20) {
+        map.invalidateSize({ animate: false });
+      }
+    }, 150);
 
     return () => {
       resizeObserver.disconnect();
@@ -164,7 +225,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     };
   }, []);
 
-  // Render Distance Ruler line & endpoints
+  // Render Distance Ruler
   useEffect(() => {
     const group = rulerLayerRef.current;
     if (!group) return;
@@ -192,12 +253,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
           ? `${Math.round(distMeters)} metri`
           : `${(distMeters / 1000).toFixed(2)} km`;
       setMeasuredText(label);
-
-      L.polyline(measurePts, {
-        color: '#f59e0b',
-        weight: 3,
-        dashArray: '8 6',
-      }).addTo(group);
+      L.polyline(measurePts, { color: '#f59e0b', weight: 3, dashArray: '8 6' }).addTo(group);
     } else {
       setMeasuredText('Tocca il 2° punto sulla mappa...');
     }
@@ -206,16 +262,14 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   // Switch tile style
   useEffect(() => {
     if (!mapRef.current) return;
-    if (tileLayerRef.current) {
-      tileLayerRef.current.remove();
-    }
+    tileLayerRef.current?.remove();
     tileLayerRef.current = L.tileLayer(TILE_LAYERS[tileStyle].url, {
       attribution: TILE_LAYERS[tileStyle].attribution,
       maxZoom: 19,
     }).addTo(mapRef.current);
   }, [tileStyle]);
 
-  // Draw all 7 Puglia Macrozone radar perimeters
+  // Draw 7 Puglia Macrozone radar perimeters
   useEffect(() => {
     const group = focusRingsLayerRef.current;
     if (!group) return;
@@ -237,41 +291,49 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     });
   }, [showFocusZones, activeMacroArea]);
 
-  // Fly to preset when activeMacroArea changes
+  // SINGLE UNIFIED VIEWPORT EFFECT (eliminates flyTo vs fitBounds collision!)
+  const filterSignature = `${activeMacroArea}|${fitTrigger}|${listings.map((l) => l.id).join(',')}`;
+  const isFirstRenderRef = useRef(true);
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const preset = MAP_PRESETS.find((p) => p.id === activeMacroArea);
-    if (preset) {
-      map.invalidateSize();
-      map.flyTo(preset.center, preset.zoom, { duration: 0.85 });
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
     }
-  }, [activeMacroArea]);
+    if (!isVisible) return;
+    const timer = setTimeout(() => {
+      safelyFrameListings(listings, activeMacroArea);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [filterSignature, isVisible]);
 
-  // Fly to selected listing
+  // Center on selected listing without flyTo animation lock
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) return;
+    const el = containerRef.current;
+    if (!map || !el || !selectedId || el.clientWidth < 20 || el.clientHeight < 20) return;
     const found = listings.find((l) => l.id === selectedId);
-    if (found) {
+    if (found && isValidCoord(found.lat, found.lng)) {
+      map.stop();
       const targetZoom = Math.max(map.getZoom(), 13);
-      map.flyTo([found.lat, found.lng], targetZoom, { duration: 0.65 });
+      map.setView([found.lat, found.lng], targetZoom, { animate: false });
     }
   }, [selectedId]);
 
-  // Render property markers
+  // Render property markers ONLY when listings or pinMode change (NOT when selectedId changes!)
   useEffect(() => {
     const group = markersLayerRef.current;
     if (!group) return;
     group.clearLayers();
+    markerMapRef.current.clear();
 
     listings.forEach((item) => {
+      if (!isValidCoord(item.lat, item.lng)) return;
       const priceShort = `${Math.round(item.currentPrice / 1000)}k €`;
       const { cls, badge } = getPinClassAndBadge(item, pinMode);
-      const isSelected = item.id === selectedId;
+      const safeTitle = (item.title || '').replace(/"/g, '&quot;');
 
       const html = `
-        <div class="radar-pin ${cls} ${isSelected ? 'is-selected' : ''}" title="${item.title.replace(/"/g, '&quot;')}">
+        <div class="radar-pin ${cls}" data-pin-id="${item.id}" title="${safeTitle}">
           <span>${priceShort}</span>
           <span class="radar-pin-badge">${badge}</span>
         </div>
@@ -287,11 +349,10 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       const marker = L.marker([item.lat, item.lng], {
         icon,
         interactive: true,
-        bubblingMouseEvents: false,
-        zIndexOffset: isSelected ? 1000 : item.dropFromInitialPct >= 10 ? 500 : 100,
+        zIndexOffset: item.dropFromInitialPct >= 10 ? 500 : 100,
       });
 
-      const triggerSelect = () => {
+      marker.on('click', () => {
         if (measureModeRef.current) {
           setMeasurePts((prev) =>
             prev.length >= 2
@@ -301,58 +362,27 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
           return;
         }
         onSelectRef.current(item);
-      };
-
-      marker.on('click', triggerSelect);
-
-      // Direct touch/pointer tap handler so mobile finger taps with tiny jitter still open the listing reliably
-      marker.on('add', () => {
-        const el = marker.getElement();
-        if (!el) return;
-        let startX = 0;
-        let startY = 0;
-        el.addEventListener(
-          'pointerdown',
-          (ev: PointerEvent) => {
-            startX = ev.clientX;
-            startY = ev.clientY;
-          },
-          { passive: true }
-        );
-        el.addEventListener('pointerup', (ev: PointerEvent) => {
-          const moved = Math.hypot(ev.clientX - startX, ev.clientY - startY);
-          if (moved < 14) {
-            ev.stopPropagation();
-            triggerSelect();
-          }
-        });
       });
 
       marker.addTo(group);
+      markerMapRef.current.set(item.id, marker);
     });
-  }, [listings, selectedId, pinMode]);
+  }, [listings, pinMode]);
 
-  const fitFilteredBounds = () => {
-    const map = mapRef.current;
-    if (!map || listings.length === 0) return;
-    map.invalidateSize();
-    const bounds = L.latLngBounds(listings.map((l) => [l.lat, l.lng] as [number, number]));
-    map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
-  };
-
-  // Automatically zoom/pan map to filtered results whenever user applies a filter or bumps fitTrigger!
+  // Toggle selected class in-place without tearing down DOM markers!
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || listings.length === 0) return;
-    if (fitTrigger > 0 || (totalUnfilteredCount > 0 && listings.length < totalUnfilteredCount)) {
-      const timer = setTimeout(() => {
-        map.invalidateSize();
-        const bounds = L.latLngBounds(listings.map((l) => [l.lat, l.lng] as [number, number]));
-        map.fitBounds(bounds.pad(0.22), { maxZoom: 14, animate: true });
-      }, 90);
-      return () => clearTimeout(timer);
-    }
-  }, [fitTrigger, listings.length, totalUnfilteredCount]);
+    markerMapRef.current.forEach((marker, id) => {
+      const el = marker.getElement()?.querySelector('.radar-pin');
+      if (!el) return;
+      if (id === selectedId) {
+        el.classList.add('is-selected');
+        marker.setZIndexOffset(1000);
+      } else {
+        el.classList.remove('is-selected');
+        marker.setZIndexOffset(100);
+      }
+    });
+  }, [selectedId, listings]);
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
@@ -386,10 +416,11 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
             .bindTooltip('La tua posizione GPS', { direction: 'top' })
             .addTo(gpsGroup);
         }
-        map?.flyTo([lat, lng], 13, { duration: 0.9 });
+        map?.stop();
+        map?.setView([lat, lng], 13, { animate: false });
         const userLatLng = L.latLng(lat, lng);
         const nearby = listings.filter(
-          (l) => userLatLng.distanceTo([l.lat, l.lng]) <= 5000
+          (l) => isValidCoord(l.lat, l.lng) && userLatLng.distanceTo([l.lat, l.lng]) <= 5000
         ).length;
         onNotify?.(`📍 Posizione trovata! ${nearby} immobili monitorati entro 5 km da te.`);
       },
@@ -408,7 +439,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     >
       {/* Top Floating Controls */}
       <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-[500] flex flex-col gap-1.5">
-        {/* Row 1: 7 Macrozone Quick Jump */}
         <div className="no-scrollbar pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/90 p-1 shadow-xl backdrop-blur-md">
           {MAP_PRESETS.map((preset) => {
             const active = activeMacroArea === preset.id;
@@ -429,13 +459,11 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
           })}
         </div>
 
-        {/* Row 2: Tools (GPS Near Me, Heatmap €/mq, Ruler, Fit Bounds, Map Layers) */}
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="no-scrollbar pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/90 p-1 shadow-xl backdrop-blur-md">
             <button
               onClick={handleLocateMe}
               className="flex shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2 py-1 text-[11px] font-bold text-sky-300 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
-              title="Trova immobili vicino alla tua posizione GPS"
             >
               <Crosshair className="h-3.5 w-3.5" />
               Vicino a Me
@@ -448,7 +476,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
                   ? 'bg-emerald-500 text-slate-950'
                   : 'text-slate-300 hover:bg-slate-800'
               }`}
-              title="Colora i pin in base al prezzo €/mq (Heatmap convenienza)"
             >
               <Flame className="h-3.5 w-3.5 text-amber-400" />
               {pinMode === 'heatmap_sqm' ? 'Heatmap €/mq ON' : '€/mq'}
@@ -464,14 +491,13 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:bg-slate-800'
               }`}
-              title="Misura distanza in linea d'aria tra 2 punti o dal mare"
             >
               <Ruler className="h-3.5 w-3.5" />
               Misura
             </button>
 
             <button
-              onClick={fitFilteredBounds}
+              onClick={() => safelyFrameListings(listings, activeMacroArea)}
               className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
               title="Inquadra tutti i risultati filtrati"
             >
@@ -502,7 +528,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
                   ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
                   : 'text-slate-400 hover:bg-slate-800'
               }`}
-              title="Mostra/nascondi i 7 perimetri Macrozone Puglia"
             >
               <Sparkles className="mr-0.5 inline h-3 w-3" />7 Zone
             </button>
@@ -528,7 +553,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         </div>
       )}
 
-      {/* Floating Mobile Pill at Bottom Right to open Filtered List directly from Map */}
+      {/* Floating Mobile Pill at Bottom Left to open Filtered List directly from Map */}
       {listings.length > 0 && listings.length < totalUnfilteredCount && onSwitchToList && (
         <button
           onClick={onSwitchToList}
@@ -538,7 +563,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         </button>
       )}
 
-      {/* Active Distance Ruler Banner */}
       {measureMode && (
         <div className="pointer-events-auto absolute bottom-14 left-1/2 z-[600] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-amber-500/60 bg-slate-950/95 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-2xl">
           <Ruler className="h-4 w-4 text-amber-400" />
@@ -555,7 +579,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         </div>
       )}
 
-      {/* Bottom Left Legend */}
       <div className="pointer-events-auto absolute bottom-3 left-3 z-[500] hidden sm:flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2 text-[11px] text-slate-300 shadow-lg backdrop-blur-md">
         {pinMode === 'heatmap_sqm' ? (
           <>

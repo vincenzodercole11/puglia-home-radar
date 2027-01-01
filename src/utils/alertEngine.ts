@@ -1,4 +1,11 @@
-import { MUNICIPALITY_BENCHMARKS, PROVIDERS } from '../data/taxonomy';
+import {
+  MAP_PRESETS,
+  MUNICIPALITY_BENCHMARKS,
+  PROPERTY_CATEGORIES,
+  PROVIDERS,
+  PUGLIA_PROVINCES,
+  SUB_ZONES,
+} from '../data/taxonomy';
 import {
   ComputedAlert,
   EnrichedListing,
@@ -165,13 +172,61 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
   };
 }
 
+function normalizeSearchText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function isAtMostOneEdit(a: string, b: string): boolean {
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < la && j < lb) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      edits++;
+      if (edits > 1) return false;
+      if (la > lb) i++;
+      else if (lb > la) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+  }
+  if (i < la || j < lb) edits++;
+  return edits <= 1;
+}
+
+function matchesSearchToken(haystack: string, haystackWords: string[], tok: string): boolean {
+  if (haystack.includes(tok)) return true;
+  // Tolerate 1-char mobile autocorrect typos on words >= 5 chars (e.g. "ironiche" -> "ioniche")
+  if (tok.length >= 5) {
+    return haystackWords.some(
+      (w) => w.length >= 4 && Math.abs(w.length - tok.length) <= 1 && isAtMostOneEdit(tok, w)
+    );
+  }
+  return false;
+}
+
 export function filterAndSortListings(
   listings: EnrichedListing[],
   filters: FilterState,
   favorites: Set<string>,
   userMetaMap: Record<string, ListingUserMeta> = {}
 ): EnrichedListing[] {
-  const q = filters.search.trim().toLowerCase();
+  const qTokens = normalizeSearchText(filters.search)
+    .split(/\s+/)
+    .filter(Boolean);
 
   const filtered = listings.filter((item) => {
     const meta = userMetaMap[item.id];
@@ -243,17 +298,31 @@ export function filterAndSortListings(
       return false;
     }
 
-    if (q) {
-      const haystack = [
-        item.title,
-        item.municipality,
-        item.microZone,
-        item.description,
-        ...item.providers.map((p) => p.agencyName),
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
+    if (qTokens.length > 0) {
+      const macroMeta = MAP_PRESETS.find((p) => p.id === item.macroArea);
+      const subMeta = SUB_ZONES.find((s) => s.id === item.subZone);
+      const provMeta = PUGLIA_PROVINCES.find((p) => p.id === item.province);
+      const catMeta = PROPERTY_CATEGORIES[item.category];
+
+      const haystack = normalizeSearchText(
+        [
+          item.title,
+          item.municipality,
+          item.province,
+          provMeta?.name || '',
+          item.microZone,
+          macroMeta?.label || '',
+          macroMeta?.shortLabel || '',
+          macroMeta?.description || '',
+          subMeta?.label || '',
+          catMeta?.label || '',
+          catMeta?.desc || '',
+          item.description,
+          ...item.providers.map((p) => p.agencyName),
+        ].join(' ')
+      );
+      const haystackWords = haystack.split(/\s+/).filter(Boolean);
+      if (!qTokens.every((tok) => matchesSearchToken(haystack, haystackWords, tok))) return false;
     }
 
     return true;
