@@ -14,8 +14,17 @@
  */
 
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+let webpush = null;
+try {
+  webpush = require('web-push');
+} catch {
+  webpush = null;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -27,6 +36,17 @@ const SKIP_HARVEST = process.argv.includes('--skip-harvest');
 const SEND_DIGEST = process.env.SEND_DIGEST === 'true' || process.argv.includes('--digest');
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const WEB_PUSH_SUBSCRIPTIONS_RAW = process.env.WEB_PUSH_SUBSCRIPTIONS || '';
+
+if (webpush && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  try {
+    webpush.setVapidDetails('mailto:radar@pugliaradar.app', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  } catch (e) {
+    console.warn('VAPID setup skipped:', e.message);
+  }
+}
 
 const PROV_SUBITO_SLUG = {
   FG: 'foggia',
@@ -502,6 +522,29 @@ function mergeCrossProviderListings(casaListings, subitoListings) {
   return merged;
 }
 
+async function sendWebPush(payload) {
+  if (DRY_RUN || !webpush || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !WEB_PUSH_SUBSCRIPTIONS_RAW) {
+    return;
+  }
+  let subs = [];
+  try {
+    const parsed = JSON.parse(WEB_PUSH_SUBSCRIPTIONS_RAW);
+    subs = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return;
+  }
+
+  for (const sub of subs) {
+    if (!sub?.endpoint) continue;
+    try {
+      await webpush.sendNotification(sub, JSON.stringify(payload));
+      console.log('  [web-push] Notification delivered to PWA device');
+    } catch (err) {
+      console.warn('  [web-push] Delivery failed:', err.statusCode || err.message);
+    }
+  }
+}
+
 async function sendTelegram(htmlText) {
   if (DRY_RUN || !BOT_TOKEN || !CHAT_ID) {
     console.log('\n--- [TELEGRAM PREVIEW / DRY-RUN] ---');
@@ -627,6 +670,12 @@ async function main() {
         `🔗 <a href="${url}">Apri annuncio verificato</a>`,
       ].join('\n')
     );
+    await sendWebPush({
+      title: `📉 Ribasso -${dropPct}% a ${item.municipality} (${item.province})`,
+      body: `${item.title} sceso a ${formatEur(item.currentPrice)} (${formatEur(eurSqm)}/mq)`,
+      listingId: item.id,
+      url: `./?select=${encodeURIComponent(item.id)}`,
+    });
   }
 
   let remindersChanged = false;
@@ -652,6 +701,12 @@ async function main() {
             .filter(Boolean)
             .join('\n')
         );
+        await sendWebPush({
+          title: `⏰ Reminder Puglia Radar`,
+          body: `${rem.title}${rem.municipality ? ` · ${rem.municipality}` : ''}`,
+          listingId: rem.listingId || '',
+          url: rem.listingId ? `./?select=${encodeURIComponent(rem.listingId)}` : './',
+        });
       }
 
       rem.lastSentAt = now.toISOString();
@@ -723,6 +778,14 @@ async function sendDigestReport(listings) {
       ...lines,
     ].join('\n')
   );
+  if (bestValue[0]) {
+    await sendWebPush({
+      title: `📊 Digest Puglia Radar (${listings.length} annunci attivi)`,
+      body: `Top occasione: ${bestValue[0].municipality} a ${formatEur(bestValue[0].currentPrice)} (${formatEur(bestValue[0].eurSqm)}/mq)`,
+      listingId: bestValue[0].id,
+      url: `./?select=${encodeURIComponent(bestValue[0].id)}`,
+    });
+  }
 }
 
 main().catch((err) => {

@@ -1,5 +1,12 @@
-const CACHE_NAME = 'puglia-home-radar-v4';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE_NAME = 'puglia-home-radar-v5';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/favicon.png',
+];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -19,7 +26,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first strategy so live property prices & JS updates always load fresh, falling back to cache offline
+// Network-first strategy
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -36,5 +43,63 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+  );
+});
+
+// Handle Background Web Push (VAPID) from GitHub Actions hourly monitor
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Puglia Radar · Nuovo Alert',
+    body: 'Nuovo aggiornamento prezzi disponibile in Puglia.',
+    url: './',
+    listingId: '',
+  };
+
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  const options = {
+    body: payload.body,
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon.png',
+    vibrate: [180, 80, 180],
+    tag: payload.listingId ? `puglia-radar-${payload.listingId}` : 'puglia-radar-general',
+    renotify: true,
+    data: {
+      url: payload.url || './',
+      listingId: payload.listingId || '',
+    },
+  };
+
+  event.waitUntil(self.registration.showNotification(payload.title, options));
+});
+
+// Focus or open Puglia Radar straight on the notified property
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const listingId = event.notification.data?.listingId || '';
+  const targetRelative = listingId ? `./?select=${encodeURIComponent(listingId)}` : './';
+  const targetUrl = new URL(targetRelative, self.registration.scope).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          client.focus();
+          if (listingId) {
+            client.postMessage({ type: 'SELECT_LISTING', listingId });
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });

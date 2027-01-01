@@ -53,6 +53,7 @@ import {
   TelegramReminder,
 } from './types';
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
+import { sendLocalPwaNotification } from './utils/pwaPush';
 import {
   detectProviderFromUrl,
   enrichListing,
@@ -232,6 +233,7 @@ export function App() {
   const [autoUpdateApk, setAutoUpdateApk] = useState<boolean>(() => {
     return localStorage.getItem('phr_auto_update_apk') !== 'false';
   });
+  const [lastHourlySyncLabel, setLastHourlySyncLabel] = useState<string>('In caricamento...');
   const [toast, setToast] = useState<string | null>(null);
 
   const isNativeAndroid = useMemo(() => isNativeAndroidApk(), []);
@@ -325,35 +327,100 @@ export function App() {
     }, 4500);
   };
 
-  // Load live JSON data: inside Capacitor native app fetch live GitHub Pages feed first (fallback to local bundle offline)
-  useEffect(() => {
+  // Fetch hourly live feed directly from GitHub main branch (with local bundle fallback) + fire local PWA notifications on newly detected price drops!
+  const loadLiveListings = async (announceRefresh = false) => {
     const bust = `v=${Date.now()}`;
-    const isNativeContainer =
-      window.location.protocol === 'capacitor:' ||
-      (window.location.hostname === 'localhost' && !window.location.port);
-    const remoteBase = 'https://vincenzodercole11.github.io/puglia-home-radar';
-    const primaryListingsUrl = isNativeContainer
-      ? `${remoteBase}/data/listings.json?${bust}`
-      : `./data/listings.json?${bust}`;
+    const rawGithubListings = `https://raw.githubusercontent.com/vincenzodercole11/puglia-home-radar/main/public/data/listings.json?${bust}`;
 
-    fetch(primaryListingsUrl, { cache: 'no-store' })
-      .then((r) => {
-        if (!r.ok) throw new Error('fallback');
-        return r.json();
-      })
-      .then((data: PropertyListing[]) => setBaseListings(data))
-      .catch(() => {
-        fetch('./data/listings.json')
-          .then((r) => r.json())
-          .then((data: PropertyListing[]) => setBaseListings(data))
-          .catch(() => {});
-      });
+    const applyData = (data: PropertyListing[]) => {
+      if (!Array.isArray(data) || data.length === 0) return;
+      setBaseListings(data);
+
+      // Compute latest lastChecked timestamp across providers
+      const timestamps = data
+        .flatMap((d) => d.providers.map((p) => new Date(p.lastChecked).getTime()))
+        .filter((t) => !Number.isNaN(t));
+      if (timestamps.length > 0) {
+        const latest = new Date(Math.max(...timestamps));
+        setLastHourlySyncLabel(
+          latest.toLocaleString('it-IT', {
+            day: '2-digit',
+            month: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        );
+      } else {
+        setLastHourlySyncLabel('Live');
+      }
+
+      // Check for newly dropped prices compared to last seen snapshot on this device -> send PWA notification!
+      try {
+        const prevMap: Record<string, number> = JSON.parse(
+          localStorage.getItem('phr_known_prices_v1') || '{}'
+        );
+        const hadPrevSnapshot = Object.keys(prevMap).length > 0;
+        const nextMap: Record<string, number> = { ...prevMap };
+        let notifiedCount = 0;
+
+        for (const item of data) {
+          const prevPrice = prevMap[item.id];
+          if (hadPrevSnapshot && prevPrice && item.currentPrice < prevPrice && notifiedCount < 3) {
+            const diff = prevPrice - item.currentPrice;
+            sendLocalPwaNotification(
+              `📉 Ribasso a ${item.municipality} (-${formatEur(diff)})`,
+              `${item.title} sceso a ${formatEur(item.currentPrice)}!`,
+              item.id
+            );
+            notifiedCount++;
+          }
+          nextMap[item.id] = item.currentPrice;
+        }
+        localStorage.setItem('phr_known_prices_v1', JSON.stringify(nextMap));
+      } catch {
+        // ignore storage quota errors
+      }
+
+      if (announceRefresh) {
+        notifyToast(`🔄 Annunci sincronizzati (${data.length} offerte attive)!`);
+      }
+    };
+
+    try {
+      const r = await fetch(rawGithubListings, { cache: 'no-store' });
+      if (!r.ok) throw new Error('fallback');
+      const data: PropertyListing[] = await r.json();
+      applyData(data);
+    } catch {
+      fetch(`./data/listings.json?${bust}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((data: PropertyListing[]) => applyData(data))
+        .catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    loadLiveListings(false);
+
+    // Poll every 15 minutes while app/PWA is open so hourly GitHub updates arrive automatically
+    const pollTimer = setInterval(() => loadLiveListings(false), 15 * 60 * 1000);
+
+    // Select listing if opened from a PWA Push Notification (?select=<id> or postMessage)
+    const params = new URLSearchParams(window.location.search);
+    const selectParam = params.get('select');
+    if (selectParam) {
+      setSelectedId(selectParam);
+    }
+
+    const onSwMessage = (ev: MessageEvent) => {
+      if (ev.data?.type === 'SELECT_LISTING' && ev.data.listingId) {
+        setSelectedId(ev.data.listingId);
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', onSwMessage);
 
     if (reminders.length === 0) {
-      const primaryRemUrl = isNativeContainer
-        ? `${remoteBase}/data/reminders.json?${bust}`
-        : `./data/reminders.json?${bust}`;
-      fetch(primaryRemUrl, { cache: 'no-store' })
+      fetch(`./data/reminders.json?v=${Date.now()}`, { cache: 'no-store' })
         .then((r) => r.json())
         .then((data: TelegramReminder[]) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -362,6 +429,11 @@ export function App() {
         })
         .catch(() => {});
     }
+
+    return () => {
+      clearInterval(pollTimer);
+      navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+    };
   }, []);
 
   // Handle Bookmarklet & Android Native Share Sheet / PWA Share Target (?import_url=... or ?import_text=...)
@@ -534,31 +606,39 @@ export function App() {
     return Array.from(new Set(pool.map((l) => l.municipality))).sort();
   }, [enrichedListings, filters.macroArea]);
 
-  // Live browser checker for due Telegram reminders while tab is open
+  // Live browser/PWA checker for due Reminders (fires BOTH PWA System Notification AND Telegram if configured!)
   useEffect(() => {
-    if (!telegramCfg.botToken || !telegramCfg.chatId) return;
     const timer = setInterval(() => {
       const now = Date.now();
       reminders.forEach((rem) => {
         if (!rem.sent && new Date(rem.dueAt).getTime() <= now) {
           const linked = enrichedListings.find((l) => l.id === rem.listingId);
-          sendTelegramMessage(
-            telegramCfg.botToken,
-            telegramCfg.chatId,
-            formatReminderTelegramHtml(rem, linked)
-          ).then((res) => {
-            if (res.ok) {
-              setReminders((prev) =>
-                prev.map((r) =>
-                  r.id === rem.id ? { ...r, sent: true, lastSentAt: new Date().toISOString() } : r
-                )
-              );
-              notifyToast(`⏰ Reminder inviato su Telegram: ${rem.title}`);
-            }
-          });
+
+          // 1. Fire PWA Native System Notification
+          sendLocalPwaNotification(
+            `⏰ Reminder Puglia Radar`,
+            `${rem.title}${rem.municipality ? ` (${rem.municipality})` : ''}`,
+            rem.listingId
+          );
+
+          // 2. Fire Telegram message if configured
+          if (telegramCfg.botToken && telegramCfg.chatId) {
+            sendTelegramMessage(
+              telegramCfg.botToken,
+              telegramCfg.chatId,
+              formatReminderTelegramHtml(rem, linked)
+            ).catch(() => {});
+          }
+
+          setReminders((prev) =>
+            prev.map((r) =>
+              r.id === rem.id ? { ...r, sent: true, lastSentAt: new Date().toISOString() } : r
+            )
+          );
+          notifyToast(`⏰ Reminder scattato: ${rem.title}`);
         }
       });
-    }, 30000);
+    }, 25000);
     return () => clearInterval(timer);
   }, [reminders, telegramCfg, enrichedListings]);
 
@@ -785,7 +865,7 @@ export function App() {
               </span>
             </div>
             <p className="hidden text-[11px] text-slate-400 sm:block">
-              Monitor Regionale Multi-Provider · Dal Gargano al Capo di Leuca + Alert Telegram
+              Sync Automatico Ogni Ora ({lastHourlySyncLabel}) · Notifiche Push PWA & Telegram
             </p>
           </div>
         </div>
@@ -1375,6 +1455,7 @@ export function App() {
         autoUpdateApk={autoUpdateApk}
         isCheckingUpdate={isCheckingUpdate}
         updateProgressPct={updateProgressPct}
+        lastHourlySyncLabel={lastHourlySyncLabel}
         onClose={() => setShowAppModal(false)}
         onTriggerPwaInstall={async () => {
           if (!installPrompt) return;
@@ -1396,6 +1477,7 @@ export function App() {
             notifyToast('✅ Puglia Radar è già all’ultima versione disponibile!');
           }
         }}
+        onRefreshListingsNow={() => loadLiveListings(true)}
       />
     </div>
   );
