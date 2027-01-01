@@ -36,7 +36,7 @@
         "url": "https://www.casa.it/immobili/54380334/",
         "price": 70000,
         "agencyName": "Gimir Immobiliare",
-        "lastChecked": "2027-01-01T17:43:36.429Z",
+        "lastChecked": "2027-01-01T17:51:59.358Z",
         "externalId": "54380334"
       }
     ],
@@ -87,7 +87,7 @@
         "url": "https://www.casa.it/immobili/55173813/",
         "price": 125000,
         "agencyName": "Agenzia Immobiliare Di Filippo",
-        "lastChecked": "2027-01-01T17:43:36.429Z",
+        "lastChecked": "2027-01-01T17:51:59.358Z",
         "externalId": "55173813"
       }
     ],
@@ -138,7 +138,7 @@
         "url": "https://www.casa.it/immobili/53121761/",
         "price": 158000,
         "agencyName": "Organizzazione Immobiliare Rubino",
-        "lastChecked": "2027-01-01T17:43:36.429Z",
+        "lastChecked": "2027-01-01T17:51:59.358Z",
         "externalId": "53121761"
       }
     ],
@@ -188,7 +188,7 @@
         "url": "https://www.casa.it/immobili/55528834/",
         "price": 78456,
         "agencyName": "SIMPLEX DOMUS SRL",
-        "lastChecked": "2027-01-01T17:43:36.429Z",
+        "lastChecked": "2027-01-01T17:51:59.358Z",
         "externalId": "55528834"
       }
     ],
@@ -238,7 +238,7 @@
         "url": "https://www.casa.it/immobili/54825560/",
         "price": 100000,
         "agencyName": "Re/Max Sirius",
-        "lastChecked": "2027-01-01T17:43:36.880Z",
+        "lastChecked": "2027-01-01T17:51:59.481Z",
         "externalId": "54825560"
       }
     ],
@@ -289,7 +289,7 @@
         "url": "https://www.casa.it/immobili/53037625/",
         "price": 55000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:36.880Z",
+        "lastChecked": "2027-01-01T17:51:59.481Z",
         "externalId": "53037625"
       }
     ],
@@ -339,7 +339,7 @@
         "url": "https://www.casa.it/immobili/54636111/",
         "price": 120000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:36.880Z",
+        "lastChecked": "2027-01-01T17:51:59.481Z",
         "externalId": "54636111"
       }
     ],
@@ -390,7 +390,7 @@
         "url": "https://www.casa.it/immobili/54266022/",
         "price": 58000,
         "agencyName": "Organizzazione Immobiliare Rubino",
-        "lastChecked": "2027-01-01T17:43:36.880Z",
+        "lastChecked": "2027-01-01T17:51:59.481Z",
         "externalId": "54266022"
       }
     ],
@@ -441,8 +441,16 @@
         "url": "https://www.casa.it/immobili/55094875/",
         "price": 50000,
         "agencyName": "Affiliato Tecnocasa: STUDIO UMBERTO I  d.i.",
-        "lastChecked": "2027-01-01T17:43:36.906Z",
+        "lastChecked": "2027-01-01T17:52:00.358Z",
         "externalId": "55094875"
+      },
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/monolocale-a-bisceglie-barletta-andria-trani-673054507.htm",
+        "price": 50000,
+        "agencyName": "TECNOCASA - STUDIO UMBERTO I  D.I.",
+        "lastChecked": "2027-01-01T17:52:00.158Z",
+        "externalId": "673054507"
       }
     ],
     "priceHistory": [
@@ -493,7 +501,7 @@
         "url": "https://www.casa.it/immobili/55488197/",
         "price": 90000,
         "agencyName": "IDEA CASA IMMOBILIARE",
-        "lastChecked": "2027-01-01T17:43:36.906Z",
+        "lastChecked": "2027-01-01T17:52:00.359Z",
         "externalId": "55488197"
       }
     ],
@@ -544,7 +552,7 @@
         "url": "https://www.casa.it/immobili/53922261/",
         "price": 179000,
         "agencyName": "PROGETTO CASA SERVIZI IMMOBILIARI",
-        "lastChecked": "2027-01-01T17:43:36.906Z",
+        "lastChecked": "2027-01-01T17:52:00.359Z",
         "externalId": "53922261"
       }
     ],
@@ -594,7 +602,7 @@
         "url": "https://www.casa.it/immobili/55546877/",
         "price": 68727,
         "agencyName": "SIMPLEX DOMUS SRL",
-        "lastChecked": "2027-01-01T17:43:36.906Z",
+        "lastChecked": "2027-01-01T17:52:00.359Z",
         "externalId": "55546877"
       }
     ],
@@ -644,8 +652,16 @@
         "url": "https://www.casa.it/immobili/51844370/",
         "price": 249000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:37.104Z",
+        "lastChecked": "2027-01-01T17:52:00.890Z",
         "externalId": "51844370"
+      },
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/ville-singole-e-a-schiera/villa-storica-andria-barletta-andria-trani-654131811.htm",
+        "price": 249000,
+        "agencyName": "GRUPPO BODINI S.R.L.",
+        "lastChecked": "2027-01-01T17:52:00.826Z",
+        "externalId": "654131811"
       }
     ],
     "priceHistory": [
@@ -694,7 +710,7 @@
         "url": "https://www.casa.it/immobili/53152378/",
         "price": 149000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:37.104Z",
+        "lastChecked": "2027-01-01T17:52:00.890Z",
         "externalId": "53152378"
       }
     ],
@@ -742,7 +758,7 @@
         "url": "https://www.casa.it/immobili/52114593/",
         "price": 79000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:37.104Z",
+        "lastChecked": "2027-01-01T17:52:00.891Z",
         "externalId": "52114593"
       }
     ],
@@ -791,7 +807,7 @@
         "url": "https://www.casa.it/immobili/54345327/",
         "price": 149000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:37.104Z",
+        "lastChecked": "2027-01-01T17:52:00.891Z",
         "externalId": "54345327"
       }
     ],
@@ -844,7 +860,7 @@
         "url": "https://www.casa.it/immobili/53928150/",
         "price": 49000,
         "agencyName": "Rexer",
-        "lastChecked": "2027-01-01T17:43:37.260Z",
+        "lastChecked": "2027-01-01T17:52:01.240Z",
         "externalId": "53928150"
       }
     ],
@@ -897,7 +913,7 @@
         "url": "https://www.casa.it/immobili/55233374/",
         "price": 130000,
         "agencyName": "LA PERLA Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.260Z",
+        "lastChecked": "2027-01-01T17:52:01.240Z",
         "externalId": "55233374"
       }
     ],
@@ -947,7 +963,7 @@
         "url": "https://www.casa.it/immobili/55474979/",
         "price": 150000,
         "agencyName": "Rexer",
-        "lastChecked": "2027-01-01T17:43:37.260Z",
+        "lastChecked": "2027-01-01T17:52:01.240Z",
         "externalId": "55474979"
       }
     ],
@@ -998,7 +1014,7 @@
         "url": "https://www.casa.it/immobili/54804278/",
         "price": 47250,
         "agencyName": "Aste Preaste Investimenti srl",
-        "lastChecked": "2027-01-01T17:43:37.260Z",
+        "lastChecked": "2027-01-01T17:52:01.240Z",
         "externalId": "54804278"
       }
     ],
@@ -1046,7 +1062,7 @@
         "url": "https://www.casa.it/immobili/55489383/",
         "price": 46000,
         "agencyName": "Gabetti Canosa di Puglia",
-        "lastChecked": "2027-01-01T17:43:37.308Z",
+        "lastChecked": "2027-01-01T17:52:01.790Z",
         "externalId": "55489383"
       }
     ],
@@ -1094,7 +1110,7 @@
         "url": "https://www.casa.it/immobili/55489409/",
         "price": 69000,
         "agencyName": "Gabetti Canosa di Puglia",
-        "lastChecked": "2027-01-01T17:43:37.308Z",
+        "lastChecked": "2027-01-01T17:52:01.790Z",
         "externalId": "55489409"
       }
     ],
@@ -1142,7 +1158,7 @@
         "url": "https://www.casa.it/immobili/55489448/",
         "price": 75000,
         "agencyName": "Gabetti Canosa di Puglia",
-        "lastChecked": "2027-01-01T17:43:37.308Z",
+        "lastChecked": "2027-01-01T17:52:01.790Z",
         "externalId": "55489448"
       }
     ],
@@ -1191,7 +1207,7 @@
         "url": "https://www.casa.it/immobili/54847295/",
         "price": 107695,
         "agencyName": "SIMPLEX DOMUS SRL",
-        "lastChecked": "2027-01-01T17:43:37.308Z",
+        "lastChecked": "2027-01-01T17:52:01.790Z",
         "externalId": "54847295"
       }
     ],
@@ -1239,7 +1255,7 @@
         "url": "https://www.casa.it/immobili/53227576/",
         "price": 395000,
         "agencyName": "GRUPPO RICERCATO IMMOBILIARE S.R.L.",
-        "lastChecked": "2027-01-01T17:43:37.337Z",
+        "lastChecked": "2027-01-01T17:52:02.372Z",
         "externalId": "53227576"
       }
     ],
@@ -1288,7 +1304,7 @@
         "url": "https://www.casa.it/immobili/53414678/",
         "price": 189000,
         "agencyName": "GRUPPO RICERCATO IMMOBILIARE S.R.L.",
-        "lastChecked": "2027-01-01T17:43:37.337Z",
+        "lastChecked": "2027-01-01T17:52:02.372Z",
         "externalId": "53414678"
       }
     ],
@@ -1337,7 +1353,7 @@
         "url": "https://www.casa.it/immobili/54853386/",
         "price": 140000,
         "agencyName": "Casaspetti.it",
-        "lastChecked": "2027-01-01T17:43:37.337Z",
+        "lastChecked": "2027-01-01T17:52:02.372Z",
         "externalId": "54853386"
       }
     ],
@@ -1386,7 +1402,7 @@
         "url": "https://www.casa.it/immobili/54310126/",
         "price": 62000,
         "agencyName": "GRUPPO RICERCATO IMMOBILIARE S.R.L.",
-        "lastChecked": "2027-01-01T17:43:37.337Z",
+        "lastChecked": "2027-01-01T17:52:02.372Z",
         "externalId": "54310126"
       }
     ],
@@ -1437,7 +1453,7 @@
         "url": "https://www.casa.it/immobili/55284334/",
         "price": 197000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:37.512Z",
+        "lastChecked": "2027-01-01T17:52:03.138Z",
         "externalId": "55284334"
       }
     ],
@@ -1487,7 +1503,7 @@
         "url": "https://www.casa.it/immobili/54437906/",
         "price": 125000,
         "agencyName": "ComproCasa di De Mitri Luigi",
-        "lastChecked": "2027-01-01T17:43:37.512Z",
+        "lastChecked": "2027-01-01T17:52:03.138Z",
         "externalId": "54437906"
       }
     ],
@@ -1537,7 +1553,7 @@
         "url": "https://www.casa.it/immobili/52368929/",
         "price": 495000,
         "agencyName": "ComproCasa di De Mitri Luigi",
-        "lastChecked": "2027-01-01T17:43:37.512Z",
+        "lastChecked": "2027-01-01T17:52:03.138Z",
         "externalId": "52368929"
       }
     ],
@@ -1586,7 +1602,7 @@
         "url": "https://www.casa.it/immobili/53247969/",
         "price": 330000,
         "agencyName": "BARRETTA IMMOBILIARE",
-        "lastChecked": "2027-01-01T17:43:37.512Z",
+        "lastChecked": "2027-01-01T17:52:03.138Z",
         "externalId": "53247969"
       }
     ],
@@ -1637,7 +1653,7 @@
         "url": "https://www.casa.it/immobili/52543358/",
         "price": 300000,
         "agencyName": "Luceri Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.575Z",
+        "lastChecked": "2027-01-01T17:52:04.307Z",
         "externalId": "52543358"
       }
     ],
@@ -1687,7 +1703,7 @@
         "url": "https://www.casa.it/immobili/55505017/",
         "price": 210000,
         "agencyName": "Grimaldi Gallipoli",
-        "lastChecked": "2027-01-01T17:43:37.575Z",
+        "lastChecked": "2027-01-01T17:52:04.307Z",
         "externalId": "55505017"
       }
     ],
@@ -1738,7 +1754,7 @@
         "url": "https://www.casa.it/immobili/55314780/",
         "price": 349000,
         "agencyName": "Studiozero24  Immobiliare Gallipoli",
-        "lastChecked": "2027-01-01T17:43:37.575Z",
+        "lastChecked": "2027-01-01T17:52:04.307Z",
         "externalId": "55314780"
       }
     ],
@@ -1792,7 +1808,7 @@
         "url": "https://www.casa.it/immobili/55234381/",
         "price": 165000,
         "agencyName": "Tommaso Provenzano Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.575Z",
+        "lastChecked": "2027-01-01T17:52:04.307Z",
         "externalId": "55234381"
       }
     ],
@@ -1841,7 +1857,7 @@
         "url": "https://www.casa.it/immobili/53165293/",
         "price": 80000,
         "agencyName": "ComproCasa Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.732Z",
+        "lastChecked": "2027-01-01T17:52:04.849Z",
         "externalId": "53165293"
       }
     ],
@@ -1891,7 +1907,7 @@
         "url": "https://www.casa.it/immobili/49128367/",
         "price": 135000,
         "agencyName": "Temiño Premium Properties",
-        "lastChecked": "2027-01-01T17:43:37.732Z",
+        "lastChecked": "2027-01-01T17:52:04.849Z",
         "externalId": "49128367"
       }
     ],
@@ -1940,7 +1956,7 @@
         "url": "https://www.casa.it/immobili/53621586/",
         "price": 220000,
         "agencyName": "Grimaldi Immobiliare Nardò - Porto Cesareo",
-        "lastChecked": "2027-01-01T17:43:37.732Z",
+        "lastChecked": "2027-01-01T17:52:04.849Z",
         "externalId": "53621586"
       }
     ],
@@ -1989,7 +2005,7 @@
         "url": "https://www.casa.it/immobili/54372018/",
         "price": 120000,
         "agencyName": "ComproCasa Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.732Z",
+        "lastChecked": "2027-01-01T17:52:04.849Z",
         "externalId": "54372018"
       }
     ],
@@ -2039,7 +2055,7 @@
         "url": "https://www.casa.it/immobili/53765191/",
         "price": 320000,
         "agencyName": "GRUPPO RICERCATO IMMOBILIARE S.R.L.",
-        "lastChecked": "2027-01-01T17:43:37.898Z",
+        "lastChecked": "2027-01-01T17:52:05.315Z",
         "externalId": "53765191"
       }
     ],
@@ -2092,7 +2108,7 @@
         "url": "https://www.casa.it/immobili/49440391/",
         "price": 198000,
         "agencyName": "IMMOBILIARE ALBANO",
-        "lastChecked": "2027-01-01T17:43:37.898Z",
+        "lastChecked": "2027-01-01T17:52:05.315Z",
         "externalId": "49440391"
       }
     ],
@@ -2142,7 +2158,7 @@
         "url": "https://www.casa.it/immobili/54612761/",
         "price": 115000,
         "agencyName": "Studio immobiliare Pastore & Stano -  Affiliato Tecnoaffari",
-        "lastChecked": "2027-01-01T17:43:37.898Z",
+        "lastChecked": "2027-01-01T17:52:05.315Z",
         "externalId": "54612761"
       }
     ],
@@ -2192,7 +2208,7 @@
         "url": "https://www.casa.it/immobili/55544690/",
         "price": 171000,
         "agencyName": "SIMPLEX DOMUS SRL",
-        "lastChecked": "2027-01-01T17:43:37.898Z",
+        "lastChecked": "2027-01-01T17:52:05.315Z",
         "externalId": "55544690"
       }
     ],
@@ -2243,7 +2259,7 @@
         "url": "https://www.casa.it/immobili/53551748/",
         "price": 145000,
         "agencyName": "REMAX LEADER",
-        "lastChecked": "2027-01-01T17:43:38.008Z",
+        "lastChecked": "2027-01-01T17:52:05.912Z",
         "externalId": "53551748"
       }
     ],
@@ -2293,7 +2309,7 @@
         "url": "https://www.casa.it/immobili/54479533/",
         "price": 190000,
         "agencyName": "Greco soluzioni immobiliari",
-        "lastChecked": "2027-01-01T17:43:38.008Z",
+        "lastChecked": "2027-01-01T17:52:05.912Z",
         "externalId": "54479533"
       }
     ],
@@ -2344,7 +2360,7 @@
         "url": "https://www.casa.it/immobili/54047982/",
         "price": 175000,
         "agencyName": "Greco soluzioni immobiliari",
-        "lastChecked": "2027-01-01T17:43:38.008Z",
+        "lastChecked": "2027-01-01T17:52:05.912Z",
         "externalId": "54047982"
       }
     ],
@@ -2395,7 +2411,7 @@
         "url": "https://www.casa.it/immobili/54368176/",
         "price": 160000,
         "agencyName": "Larosa Immobiliare",
-        "lastChecked": "2027-01-01T17:43:38.008Z",
+        "lastChecked": "2027-01-01T17:52:05.912Z",
         "externalId": "54368176"
       }
     ],
@@ -2446,7 +2462,7 @@
         "url": "https://www.casa.it/immobili/54294485/",
         "price": 153000,
         "agencyName": "Professionecasa Poggiardo",
-        "lastChecked": "2027-01-01T17:43:38.059Z",
+        "lastChecked": "2027-01-01T17:52:06.396Z",
         "externalId": "54294485"
       }
     ],
@@ -2497,7 +2513,7 @@
         "url": "https://www.casa.it/immobili/51440345/",
         "price": 195000,
         "agencyName": "GRUPPO RICERCATO IMMOBILIARE S.R.L.",
-        "lastChecked": "2027-01-01T17:43:38.059Z",
+        "lastChecked": "2027-01-01T17:52:06.396Z",
         "externalId": "51440345"
       }
     ],
@@ -2548,7 +2564,7 @@
         "url": "https://www.casa.it/immobili/55269367/",
         "price": 390000,
         "agencyName": "GRIMALDI STORE LECCE",
-        "lastChecked": "2027-01-01T17:43:38.059Z",
+        "lastChecked": "2027-01-01T17:52:06.396Z",
         "externalId": "55269367"
       }
     ],
@@ -2598,7 +2614,7 @@
         "url": "https://www.casa.it/immobili/55153972/",
         "price": 67035,
         "agencyName": "GRIMALDI STORE LECCE",
-        "lastChecked": "2027-01-01T17:43:38.059Z",
+        "lastChecked": "2027-01-01T17:52:06.396Z",
         "externalId": "55153972"
       }
     ],
@@ -2647,7 +2663,7 @@
         "url": "https://www.casa.it/immobili/53526611/",
         "price": 90000,
         "agencyName": "Salento Agency",
-        "lastChecked": "2027-01-01T17:43:38.108Z",
+        "lastChecked": "2027-01-01T17:52:07.105Z",
         "externalId": "53526611"
       }
     ],
@@ -2699,7 +2715,7 @@
         "url": "https://www.casa.it/immobili/55080715/",
         "price": 148000,
         "agencyName": "Aesse Casa Studio Immobiliare",
-        "lastChecked": "2027-01-01T17:43:38.108Z",
+        "lastChecked": "2027-01-01T17:52:07.105Z",
         "externalId": "55080715"
       }
     ],
@@ -2749,7 +2765,7 @@
         "url": "https://www.casa.it/immobili/52881912/",
         "price": 300000,
         "agencyName": "?Dimora Nel Salento?di Andrea Imperato?",
-        "lastChecked": "2027-01-01T17:43:38.108Z",
+        "lastChecked": "2027-01-01T17:52:07.105Z",
         "externalId": "52881912"
       }
     ],
@@ -2801,7 +2817,7 @@
         "url": "https://www.casa.it/immobili/53070550/",
         "price": 240000,
         "agencyName": "Aesse Casa Studio Immobiliare",
-        "lastChecked": "2027-01-01T17:43:38.108Z",
+        "lastChecked": "2027-01-01T17:52:07.105Z",
         "externalId": "53070550"
       }
     ],
@@ -2848,7 +2864,7 @@
         "url": "https://www.casa.it/immobili/53615695/",
         "price": 120000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:38.148Z",
+        "lastChecked": "2027-01-01T17:52:07.688Z",
         "externalId": "53615695"
       }
     ],
@@ -2896,7 +2912,7 @@
         "url": "https://www.casa.it/immobili/53484833/",
         "price": 110000,
         "agencyName": "Mediterranea Real Estate",
-        "lastChecked": "2027-01-01T17:43:38.148Z",
+        "lastChecked": "2027-01-01T17:52:07.688Z",
         "externalId": "53484833"
       }
     ],
@@ -2944,7 +2960,7 @@
         "url": "https://www.casa.it/immobili/54836988/",
         "price": 195000,
         "agencyName": "Mediterranea Real Estate",
-        "lastChecked": "2027-01-01T17:43:38.148Z",
+        "lastChecked": "2027-01-01T17:52:07.688Z",
         "externalId": "54836988"
       }
     ],
@@ -2994,7 +3010,7 @@
         "url": "https://www.casa.it/immobili/50848947/",
         "price": 170000,
         "agencyName": "Abitare in Salento Srl",
-        "lastChecked": "2027-01-01T17:43:38.148Z",
+        "lastChecked": "2027-01-01T17:52:07.688Z",
         "externalId": "50848947"
       }
     ],
@@ -3045,7 +3061,7 @@
         "url": "https://www.casa.it/immobili/50567160/",
         "price": 215000,
         "agencyName": "Rexer",
-        "lastChecked": "2027-01-01T17:43:38.194Z",
+        "lastChecked": "2027-01-01T17:52:08.268Z",
         "externalId": "50567160"
       }
     ],
@@ -3096,7 +3112,7 @@
         "url": "https://www.casa.it/immobili/52526978/",
         "price": 168000,
         "agencyName": "Abitare in Salento Srl",
-        "lastChecked": "2027-01-01T17:43:38.194Z",
+        "lastChecked": "2027-01-01T17:52:08.268Z",
         "externalId": "52526978"
       }
     ],
@@ -3146,7 +3162,7 @@
         "url": "https://www.casa.it/immobili/42909875/",
         "price": 280000,
         "agencyName": "?Dimora Nel Salento?di Andrea Imperato?",
-        "lastChecked": "2027-01-01T17:43:38.194Z",
+        "lastChecked": "2027-01-01T17:52:08.268Z",
         "externalId": "42909875"
       }
     ],
@@ -3196,7 +3212,7 @@
         "url": "https://www.casa.it/immobili/52550310/",
         "price": 57000,
         "agencyName": "Abitare in Salento Srl",
-        "lastChecked": "2027-01-01T17:43:38.194Z",
+        "lastChecked": "2027-01-01T17:52:08.268Z",
         "externalId": "52550310"
       }
     ],
@@ -3245,7 +3261,7 @@
         "url": "https://www.casa.it/immobili/55250462/",
         "price": 250000,
         "agencyName": "Sefim martina franca",
-        "lastChecked": "2027-01-01T17:43:38.221Z",
+        "lastChecked": "2027-01-01T17:52:08.573Z",
         "externalId": "55250462"
       }
     ],
@@ -3295,7 +3311,7 @@
         "url": "https://www.casa.it/immobili/52653384/",
         "price": 205000,
         "agencyName": "Immobiliare Toscano Ostuni",
-        "lastChecked": "2027-01-01T17:43:38.221Z",
+        "lastChecked": "2027-01-01T17:52:08.573Z",
         "externalId": "52653384"
       }
     ],
@@ -3345,7 +3361,7 @@
         "url": "https://www.casa.it/immobili/53822088/",
         "price": 230000,
         "agencyName": "Gruppo Bodini S.r.l.",
-        "lastChecked": "2027-01-01T17:43:38.246Z",
+        "lastChecked": "2027-01-01T17:52:09.067Z",
         "externalId": "53822088"
       }
     ],
@@ -3396,7 +3412,7 @@
         "url": "https://www.casa.it/immobili/54862969/",
         "price": 468000,
         "agencyName": "Pregio Immobiliare",
-        "lastChecked": "2027-01-01T17:43:38.246Z",
+        "lastChecked": "2027-01-01T17:52:09.067Z",
         "externalId": "54862969"
       }
     ],
@@ -3411,158 +3427,156 @@
     "description": "In una delle contrade più apprezzate dell’agro di Monopoli, proponiamo una villa indipendente composta da due abitazioni distinte, vendute a corpo unico, immersa in circa 3.000 mq di terreno privato. La proprietà è ideale per chi desidera vivere in un contesto tranquillo con spazi separati per due nuclei familiari o per chi intende generare reddito da locazione turistica. La..."
   },
   {
-    "id": "subito-667318737",
-    "title": "Immobile in asta di 301 m² a Trani",
+    "id": "subito-662681686",
+    "title": "Appartamento - Trani",
     "macroArea": "bat",
     "subZone": "bat_costa",
     "province": "BT",
     "municipality": "Trani",
     "microZone": "Trani",
-    "lat": 41.2687,
-    "lng": 16.41206,
+    "lat": 41.27834,
+    "lng": 16.40992,
     "seaDistanceKm": 0.4,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
+    "category": "appartamento",
+    "condition": "nuovo_ristrutturato",
     "strategies": [
       "casa_vacanze",
-      "investimento_bnb"
+      "investimento_bnb",
+      "prima_casa"
     ],
     "features": [
-      "terrazzo",
-      "giardino_terreno",
-      "box_posto_auto"
+      "terrazzo"
     ],
-    "sqm": 301,
-    "rooms": 1,
-    "bathrooms": 2,
-    "currentPrice": 155730,
-    "initialPrice": 155730,
-    "listedAt": "2026-11-06",
+    "sqm": 360,
+    "rooms": 6,
+    "bathrooms": 1,
+    "floor": "Rialzato° piano",
+    "currentPrice": 397000,
+    "initialPrice": 397000,
+    "listedAt": "2026-09-30",
     "zoneBenchmarkEurSqm": 2150,
     "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/2d/2db6de24-9b7e-4edc-9646-30c46a14f5f6?rule=card-desktop-new-small-1x-auto",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/5e/5e18ef1b-a39a-46f7-a068-50400749d9c6?rule=card-desktop-new-small-1x-auto",
     "providers": [
       {
         "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-301-m²-a-trani-barletta-andria-trani-667318737.htm",
-        "price": 155730,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:36.524Z",
-        "externalId": "667318737"
+        "url": "https://www.subito.it/appartamenti/appartamento-trani-barletta-andria-trani-662681686.htm",
+        "price": 397000,
+        "agencyName": "RE/MAX STELLA POLARE",
+        "lastChecked": "2027-01-01T17:51:59.263Z",
+        "externalId": "662681686"
       }
     ],
     "priceHistory": [
       {
-        "date": "2026-11-06",
-        "price": 155730,
+        "date": "2026-09-30",
+        "price": 397000,
         "provider": "subito",
         "note": "Pubblicato su Subito.it"
       }
     ],
-    "description": "Rif:4656959 - 12/01/2027 (134475229) - Villa a Schiera in asta a Trani (BT) - Via dei Gelsi L'immobile in asta è una villetta a schiera d'angolo di nuova realizzazione, inserita nel complesso residenziale 'Casino degli Ulivi' a Trani (BT), in contrada 1° Schinosa, Via dei Gelsi s.n. La zona è periferica residenziale, con traffico locale e parcheggi sufficienti. È provvista dei "
+    "description": "Rif: 41091017-101 Classe energetica: A2 - EPglnr: 84.57 kWh/m² Struttura ricettiva con sei monovani arredati di cucina più area comune. Nel cuore di Trani, in Via Avvocato Enrico De Nicola 95, proponiamo in vendita una soluzione davvero interessante per chi è alla ricerca di un investimento solido, moderno e già pronto a generare reddito. Si tratta di una struttura ricettiva gi"
   },
   {
-    "id": "subito-671385026",
-    "title": "Immobile in asta di 301 m² con 3 locali a Trani",
+    "id": "subito-670563653",
+    "title": "zona corso imbriani ( rif 582 )",
     "macroArea": "bat",
     "subZone": "bat_costa",
     "province": "BT",
     "municipality": "Trani",
     "microZone": "Trani",
-    "lat": 41.26933,
-    "lng": 16.41939,
+    "lat": 41.27509,
+    "lng": 16.41813,
     "seaDistanceKm": 0.4,
-    "category": "asta_opportunita",
+    "category": "appartamento",
     "condition": "abitabile",
     "strategies": [
       "casa_vacanze",
-      "investimento_bnb"
+      "investimento_bnb",
+      "prima_casa"
     ],
     "features": [
-      "terrazzo",
-      "giardino_terreno",
-      "box_posto_auto"
-    ],
-    "sqm": 301,
-    "rooms": 3,
-    "bathrooms": 2,
-    "floor": "1° piano",
-    "currentPrice": 207645,
-    "initialPrice": 207645,
-    "listedAt": "2026-12-10",
-    "zoneBenchmarkEurSqm": 2150,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/0d/0dca86a3-140a-4e0b-b415-67f0c313af2d?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-301-m²-con-3-locali-a-trani-barletta-andria-trani-671385026.htm",
-        "price": 207645,
-        "agencyName": "Gobidreal",
-        "lastChecked": "2027-01-01T17:43:36.523Z",
-        "externalId": "671385026"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-12-10",
-        "price": 207645,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:B85913 (135484247) - Villetta a schiera angolare situata a Trani (BT), in Via dei Gelsi, contrada 1° Schinosa, all'interno del complesso residenziale \"Casino degli Ulivi\". L'abitazione è disposta su due livelli collegati da una scala interna con parapetto in vetro: al piano terra si trovano un ampio soggiorno-pranzo, la cucina e un bagno; al primo piano sono presenti due ca"
-  },
-  {
-    "id": "subito-669558159",
-    "title": "Immobile in asta di 88 m² a Trani",
-    "macroArea": "bat",
-    "subZone": "bat_costa",
-    "province": "BT",
-    "municipality": "Trani",
-    "microZone": "Trani",
-    "lat": 41.27343,
-    "lng": 16.41672,
-    "seaDistanceKm": 0.4,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "casa_vacanze",
-      "investimento_bnb"
-    ],
-    "features": [
-      "terrazzo",
       "ascensore"
     ],
-    "sqm": 88,
-    "rooms": 1,
-    "bathrooms": 3,
-    "floor": "5° piano",
-    "currentPrice": 78450,
-    "initialPrice": 78450,
-    "listedAt": "2026-11-24",
+    "sqm": 90,
+    "rooms": 3,
+    "bathrooms": 1,
+    "currentPrice": 115000,
+    "initialPrice": 115000,
+    "listedAt": "2026-12-02",
     "zoneBenchmarkEurSqm": 2150,
     "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/d1/d12dddd4-c099-41de-b048-498bb0dae6ed?rule=card-desktop-new-small-1x-auto",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/f1/f12539e3-3fb2-4948-9b8c-4947b5cad79e?rule=card-desktop-new-small-1x-auto",
     "providers": [
       {
         "provider": "subito",
-        "url": "https://www.subito.it/appartamenti/immobile-in-asta-di-88-m²-a-trani-barletta-andria-trani-669558159.htm",
-        "price": 78450,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:36.455Z",
-        "externalId": "669558159"
+        "url": "https://www.subito.it/appartamenti/zona-corso-imbriani-rif-582-barletta-andria-trani-670563653.htm",
+        "price": 115000,
+        "agencyName": "Agenzia su Subito.it",
+        "lastChecked": "2027-01-01T17:51:59.262Z",
+        "externalId": "670563653"
       }
     ],
     "priceHistory": [
       {
-        "date": "2026-11-24",
-        "price": 78450,
+        "date": "2026-12-02",
+        "price": 115000,
         "provider": "subito",
         "note": "Pubblicato su Subito.it"
       }
     ],
-    "description": "Rif:4664905 - 29/01/2027 (135000545) - Appartamento in asta a Trani (BT) - Via E. De Nicola 71 (CAP 76125) Si propone in asta un appartamento situato a Trani, in Via E. De Nicola n.71. L'immobile è posto al quinto ed ultimo piano (attico) di un edificio condominiale, completato alla fine del 1979. La zona è residenziale e ben servita. Superficie e distribuzione interna L'appart"
+    "description": "Appartamento in Vendita nel Cuore di Trani Scopri questa splendida opportunità nel centro di Trani, situata in una delle strade principali della città, a pochi passi dalla stazione ferroviaria. Un’abitazione che combina posizione privilegiata e praticità, perfetta per chi desidera vivere a pochi metri dai principali servizi urbani. L’appartamento si sviluppa su 95 m² commercial"
+  },
+  {
+    "id": "subito-646846307",
+    "title": "Villa o villino Trani [Cod. rif 3316047VRG]",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Trani",
+    "microZone": "Trani",
+    "lat": 41.27483,
+    "lng": 16.4107,
+    "seaDistanceKm": 0.4,
+    "category": "terreno_rudere",
+    "condition": "abitabile",
+    "strategies": [
+      "casa_vacanze",
+      "investimento_bnb"
+    ],
+    "features": [
+      "terrazzo",
+      "giardino_terreno"
+    ],
+    "sqm": 70,
+    "rooms": 3,
+    "bathrooms": 1,
+    "floor": "Rialzato° piano",
+    "currentPrice": 95000,
+    "initialPrice": 95000,
+    "listedAt": "2026-05-12",
+    "zoneBenchmarkEurSqm": 2150,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/29/29212923-275b-4de5-90bb-4dcdef2ecd3f?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/ville-singole-e-a-schiera/villa-o-villino-trani-cod-rif-3316047vrg-barletta-andria-trani-646846307.htm",
+        "price": 95000,
+        "agencyName": "Gabetti Trani",
+        "lastChecked": "2027-01-01T17:51:59.451Z",
+        "externalId": "646846307"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-05-12",
+        "price": 95000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "L'Agenzia immobiliare Gabetti propone in vendita, in Strada Carrara dei Monaci a Trani, una proprietà indipendente circondata da circa 3.000 mq di terreno, in un contesto caratterizzato da tranquillità, riservatezza e contatto con la natura. Una soluzione ideale per chi ama la campagna, desidera dedicarsi alla coltivazione della terra e ricerca ampi spazi all'aperto, lontano da"
   },
   {
     "id": "subito-654977466",
@@ -3601,7 +3615,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/villino-con-giardino-montegrosso-barletta-andria-trani-654977466.htm",
         "price": 48000,
         "agencyName": "LATTANZIOimmobiliare",
-        "lastChecked": "2027-01-01T17:43:36.655Z",
+        "lastChecked": "2027-01-01T17:51:59.891Z",
         "externalId": "654977466"
       }
     ],
@@ -3651,7 +3665,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-indipendente-a-barletta-barletta-andria-trani-672958646.htm",
         "price": 79000,
         "agencyName": "TECNOCASA - IMMOBILIARE BARDULOS s.a.s.",
-        "lastChecked": "2027-01-01T17:43:36.655Z",
+        "lastChecked": "2027-01-01T17:51:59.891Z",
         "externalId": "672958646"
       }
     ],
@@ -3702,7 +3716,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/va299-porzione-di-villa-esclusiva-con-piscina-barletta-andria-trani-669382408.htm",
         "price": 175000,
         "agencyName": "GENIOIMMOBILIARE",
-        "lastChecked": "2027-01-01T17:43:36.655Z",
+        "lastChecked": "2027-01-01T17:51:59.891Z",
         "externalId": "669382408"
       }
     ],
@@ -3715,55 +3729,6 @@
       }
     ],
     "description": "In una posizione strategica e riservata, esattamente a Barletta in via Andria, proponiamo in vendita una soluzione abitativa di circa 250 mq, con generosi spazi esterni ed una splendida piscina. Una soluzione ideale per chi cerca ampie metrature e il relax degli spazi aperti. L'abitazione si presenta in buono stato manutentivo ed è caratterizzata da grandi ambienti ben distribu"
-  },
-  {
-    "id": "subito-662470364",
-    "title": "Immobile in asta di 94 m² a Bisceglie",
-    "macroArea": "bat",
-    "subZone": "bat_costa",
-    "province": "BT",
-    "municipality": "Bisceglie",
-    "microZone": "Bisceglie",
-    "lat": 41.23726,
-    "lng": 16.5021,
-    "seaDistanceKm": 0.5,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "casa_vacanze",
-      "investimento_bnb"
-    ],
-    "features": [
-      "giardino_terreno"
-    ],
-    "sqm": 94,
-    "rooms": 1,
-    "bathrooms": 1,
-    "currentPrice": 37740,
-    "initialPrice": 37740,
-    "listedAt": "2026-09-28",
-    "zoneBenchmarkEurSqm": 1850,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/2d/2db2f781-c880-42f3-8d01-ac9a908e2bdd?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-94-m²-a-bisceglie-barletta-andria-trani-662470364.htm",
-        "price": 37740,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.079Z",
-        "externalId": "662470364"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-09-28",
-        "price": 37740,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4630447 - 25/11/2026 (132418670) - Villa in asta a Bisceglie (BT) - Carrara Lo Staglio (CAP 76011) L'immobile in asta è una villetta singola situata a Bisceglie, in Carrara Lo Staglio, all'interno di un contesto rurale agricolo. La zona è caratterizzata da un ambiente agricolo con traffico scorrevole e presenza di servizi di urbanizzazione primaria. La proprietà ricade in C"
   },
   {
     "id": "subito-637709110",
@@ -3803,7 +3768,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/villetta-a-schiera-barletta-andria-trani-637709110.htm",
         "price": 135000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.079Z",
+        "lastChecked": "2027-01-01T17:52:00.362Z",
         "externalId": "637709110"
       }
     ],
@@ -3853,7 +3818,7 @@
         "url": "https://www.subito.it/appartamenti/2-locali-a-bisceglie-barletta-andria-trani-673048033.htm",
         "price": 48000,
         "agencyName": "TECNOCASA - STUDIO S. ANDREA SAS",
-        "lastChecked": "2027-01-01T17:43:36.965Z",
+        "lastChecked": "2027-01-01T17:52:00.158Z",
         "externalId": "673048033"
       }
     ],
@@ -3868,200 +3833,106 @@
     "description": "Nel cuore del centro di Bisceglie, proponiamo in vendita un accogliente appartamento di 58 mq. Situato al piano terra di un edificio storico del 1942, l'immobile offre una soluzione abitativa pratica e funzionale. Composto da due locali, l'appartamento si presta a diverse possibilità di personalizzazione, ideale per chi desidera vivere in una zona centrale e ben servita. La dis"
   },
   {
-    "id": "subito-663465642",
-    "title": "Immobile in asta di 155 m² con più di 5 locali a A",
+    "id": "subito-661361423",
+    "title": "Intero stabile e garage",
     "macroArea": "bat",
     "subZone": "bat_murgia_entroterra",
     "province": "BT",
     "municipality": "Andria",
     "microZone": "Andria",
-    "lat": 41.23189,
-    "lng": 16.29815,
+    "lat": 41.22573,
+    "lng": 16.30064,
     "seaDistanceKm": 11.5,
-    "category": "asta_opportunita",
+    "category": "indipendente",
     "condition": "abitabile",
     "strategies": [
-      "investimento_bnb"
+      "prima_casa"
     ],
     "features": [
+      "terrazzo",
       "box_posto_auto"
     ],
-    "sqm": 155,
-    "rooms": 6,
-    "bathrooms": 1,
-    "currentPrice": 36550,
-    "initialPrice": 36550,
-    "listedAt": "2026-10-06",
+    "sqm": 300,
+    "rooms": 7,
+    "bathrooms": 3,
+    "floor": "1° piano",
+    "currentPrice": 215000,
+    "initialPrice": 215000,
+    "listedAt": "2026-12-31",
     "zoneBenchmarkEurSqm": 1420,
     "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/6e/6e818537-0e38-49c7-bcce-d9f7e8274579?rule=card-desktop-new-small-1x-auto",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/95/952d5282-cc38-47f4-bcdd-03c9ca7757bc?rule=card-desktop-new-small-1x-auto",
     "providers": [
       {
         "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-155-m²-con-piu-di-5-locali-a-a-barletta-andria-trani-663465642.htm",
-        "price": 36550,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.211Z",
-        "externalId": "663465642"
+        "url": "https://www.subito.it/appartamenti/intero-stabile-e-garage-barletta-andria-trani-661361423.htm",
+        "price": 215000,
+        "agencyName": "IMMOBIL GRUPPO agenzia immobiliare Andria",
+        "lastChecked": "2027-01-01T17:52:00.586Z",
+        "externalId": "661361423"
       }
     ],
     "priceHistory": [
       {
-        "date": "2026-10-06",
-        "price": 36550,
+        "date": "2026-12-31",
+        "price": 215000,
         "provider": "subito",
         "note": "Pubblicato su Subito.it"
       }
     ],
-    "description": "Rif:4639946 - 16/12/2026 (133243600) - Villa in asta a Andria (BT) - Via Lagnone di Santa Croce 281 (CAP 70031) L'immobile in asta è una villa singola situata ad Andria (BT), nella frazione Chiusolillo, in Via Lagnone di Santa Croce n. 281. La proprietà si trova in un contesto residenziale, caratterizzato da abitazioni indipendenti e aree verdi. La zona offre tranquillità e pri"
+    "description": "su strada principale VIA CANOSA PROPONIAMO IN ESCLUSIVA La vendita di un intero complesso stabile, collocato su strada principale VIA CANOSA, immerso nella tranquillità del verde, interamente esclusivo ed indipendente, così composto -AREA ESTERNA DI PERTINENZA, di mq 950 circa, divisa in area di accesso complesso e are pertinenza retrostante, -GARAGE al piano interrato di mq 15"
   },
   {
-    "id": "subito-666205533",
-    "title": "Immobile in asta di 172 m² con più di 5 locali a A",
+    "id": "subito-670686932",
+    "title": "Terratetto Andria [Cod. rif 3399672VRG]",
     "macroArea": "bat",
     "subZone": "bat_murgia_entroterra",
     "province": "BT",
     "municipality": "Andria",
     "microZone": "Andria",
-    "lat": 41.23189,
-    "lng": 16.30213,
+    "lat": 41.22755,
+    "lng": 16.29776,
     "seaDistanceKm": 11.5,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
+    "category": "indipendente",
+    "condition": "da_ristrutturare",
     "strategies": [
-      "investimento_bnb"
-    ],
-    "features": [
-      "terrazzo"
-    ],
-    "sqm": 172,
-    "rooms": 6,
-    "bathrooms": 2,
-    "currentPrice": 62100,
-    "initialPrice": 62100,
-    "listedAt": "2026-10-28",
-    "zoneBenchmarkEurSqm": 1420,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/71/71184e2a-44b8-4d52-b71d-4670f8c9c02d?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-172-m²-con-piu-di-5-locali-a-a-barletta-andria-trani-666205533.htm",
-        "price": 62100,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.210Z",
-        "externalId": "666205533"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-10-28",
-        "price": 62100,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4652207 - 02/03/2027 (134003989) - Casa indipendente in asta a Andria (BT) - Via Can. M. Agresti 33 L'immobile in asta è una casa indipendente situata nel Comune di Andria (BT), con accesso diretto e indipendente da Via Can. M. Agresti n.33, angolo Via Nicola Labroca n. 10. Si inserisce in un tessuto residenziale tipico del contesto urbano andriese, beneficiando di una conf"
-  },
-  {
-    "id": "subito-666204462",
-    "title": "Immobile in asta di 172 m² con più di 5 locali a A",
-    "macroArea": "bat",
-    "subZone": "bat_murgia_entroterra",
-    "province": "BT",
-    "municipality": "Andria",
-    "microZone": "Andria",
-    "lat": 41.22815,
-    "lng": 16.29167,
-    "seaDistanceKm": 11.5,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "investimento_bnb"
-    ],
-    "features": [
-      "terrazzo"
-    ],
-    "sqm": 172,
-    "rooms": 6,
-    "bathrooms": 2,
-    "currentPrice": 62100,
-    "initialPrice": 62100,
-    "listedAt": "2026-10-28",
-    "zoneBenchmarkEurSqm": 1420,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/7f/7fa6c5ad-362f-4f7b-9bd1-9bcec815aa8f?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-172-m²-con-piu-di-5-locali-a-a-barletta-andria-trani-666204462.htm",
-        "price": 62100,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.210Z",
-        "externalId": "666204462"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-10-28",
-        "price": 62100,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4652207 - 02/03/2027 (134003563) - Casa indipendente in asta a Andria (BT) - Via Can. M. Agresti 33 L'immobile in asta è una casa indipendente situata nel Comune di Andria (BT), con accesso diretto e indipendente da Via Can. M. Agresti n.33, angolo Via Nicola Labroca n. 10. Si inserisce in un tessuto residenziale tipico del contesto urbano andriese, beneficiando di una conf"
-  },
-  {
-    "id": "subito-673040371",
-    "title": "MONOLOCALE A MARGHERITA DI SAVOIA",
-    "macroArea": "bat",
-    "subZone": "bat_costa",
-    "province": "BT",
-    "municipality": "Margherita di Savoia",
-    "microZone": "Margherita di Savoia",
-    "lat": 41.37375,
-    "lng": 16.14854,
-    "seaDistanceKm": 0.2,
-    "category": "appartamento",
-    "condition": "abitabile",
-    "strategies": [
-      "casa_vacanze",
       "investimento_bnb",
       "prima_casa"
     ],
     "features": [
-      "vista_mare",
-      "terrazzo"
+      "terrazzo",
+      "giardino_terreno",
+      "volte_pietra"
     ],
-    "sqm": 45,
-    "rooms": 1,
+    "sqm": 105,
+    "rooms": 3,
     "bathrooms": 1,
-    "floor": "2° piano",
-    "currentPrice": 35000,
-    "initialPrice": 35000,
-    "listedAt": "2026-12-25",
-    "zoneBenchmarkEurSqm": 1550,
+    "floor": "Rialzato° piano",
+    "currentPrice": 79000,
+    "initialPrice": 79000,
+    "listedAt": "2026-12-03",
+    "zoneBenchmarkEurSqm": 1420,
     "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/3f/3f6ce5d6-5bc9-4a2f-9f24-4ce3bd0e9cb1?rule=card-desktop-new-small-1x-auto",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/bf/bf9cef4e-5273-4fc7-a3c0-e21aef81699d?rule=card-desktop-new-small-1x-auto",
     "providers": [
       {
         "provider": "subito",
-        "url": "https://www.subito.it/appartamenti/monolocale-a-margherita-di-savoia-barletta-andria-trani-673040371.htm",
-        "price": 35000,
-        "agencyName": "TECNOCASA - STUDIO SAVOIA SAS",
-        "lastChecked": "2027-01-01T17:43:37.255Z",
-        "externalId": "673040371"
+        "url": "https://www.subito.it/ville-singole-e-a-schiera/terratetto-andria-cod-rif-3399672vrg-barletta-andria-trani-670686932.htm",
+        "price": 79000,
+        "agencyName": "Gabetti Trani",
+        "lastChecked": "2027-01-01T17:52:00.825Z",
+        "externalId": "670686932"
       }
     ],
     "priceHistory": [
       {
-        "date": "2026-12-25",
-        "price": 35000,
+        "date": "2026-12-03",
+        "price": 79000,
         "provider": "subito",
         "note": "Pubblicato su Subito.it"
       }
     ],
-    "description": "Nel cuore di Margherita di Savoia, nella zona ex-stazione, proponiamo un monolocale in vendita, perfetto per chi desidera una soluzione pratica e conveniente vicino al mare. Situato all'ultimo piano , questo appartamento di 45 mq offre un ambiente accogliente e funzionale. Il monolocale è composto da un unico locale con bagno e dispone di un balcone, ideale per godersi momenti "
+    "description": "L'agenzia immobiliare Gabetti propone in vendita, in Via Appennini ad Andria, una soluzione indipendente ideale per chi desidera realizzare una casa su misura, valorizzando il fascino delle abitazioni di un tempo. L'immobile dispone di 67 mq di superficie interna e si sviluppa su tre livelli: - Piano terra: soggiorno, camera da letto, tinello, cucina e bagno, oltre a un cortile"
   },
   {
     "id": "subito-673041495",
@@ -4100,7 +3971,7 @@
         "url": "https://www.subito.it/appartamenti/2-locali-a-margherita-di-savoia-barletta-andria-trani-673041495.htm",
         "price": 85000,
         "agencyName": "TECNOCASA - STUDIO SAVOIA SAS",
-        "lastChecked": "2027-01-01T17:43:37.255Z",
+        "lastChecked": "2027-01-01T17:52:01.173Z",
         "externalId": "673041495"
       }
     ],
@@ -4153,7 +4024,7 @@
         "url": "https://www.subito.it/appartamenti/3-locali-a-margherita-di-savoia-barletta-andria-trani-673046653.htm",
         "price": 80000,
         "agencyName": "TECNOCASA - STUDIO SAVOIA SAS",
-        "lastChecked": "2027-01-01T17:43:37.255Z",
+        "lastChecked": "2027-01-01T17:52:01.173Z",
         "externalId": "673046653"
       }
     ],
@@ -4166,6 +4037,57 @@
       }
     ],
     "description": "Margherita di Savoia, zona isola verde, proponiamo un appartamento di 92 mq situato al primo piano di un edificio dotato di ascensore. L'immobile, costruito nel 1990, offre un'accogliente zona giorno con soggiorno e angolo cottura, ideale per momenti di convivialità. La zona notte comprende una camera matrimoniale e una cameretta, perfette per una famiglia o per chi desidera un"
+  },
+  {
+    "id": "subito-673004412",
+    "title": "ATTICO A MARGHERITA DI SAVOIA",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Margherita di Savoia",
+    "microZone": "Margherita di Savoia",
+    "lat": 41.37802,
+    "lng": 16.14989,
+    "seaDistanceKm": 0.2,
+    "category": "appartamento",
+    "condition": "abitabile",
+    "strategies": [
+      "casa_vacanze",
+      "investimento_bnb",
+      "prima_casa"
+    ],
+    "features": [
+      "vista_mare"
+    ],
+    "sqm": 97,
+    "rooms": 3,
+    "bathrooms": 1,
+    "floor": "4° piano",
+    "currentPrice": 85000,
+    "initialPrice": 85000,
+    "listedAt": "2026-12-24",
+    "zoneBenchmarkEurSqm": 1550,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/87/87d44451-9b11-442c-8396-187d62141263?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/attico-a-margherita-di-savoia-barletta-andria-trani-673004412.htm",
+        "price": 85000,
+        "agencyName": "TECNOCASA - STUDIO SAVOIA SAS",
+        "lastChecked": "2027-01-01T17:52:01.173Z",
+        "externalId": "673004412"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-12-24",
+        "price": 85000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "Margherita di Savoia, proponiamo in vendita un attico, in buone condizioni. Situato nella zona Isola Verde, l'immobile offre un ambiente tranquillo e ben collegato. L'attico si compone di una cucina funzionale, una cameretta accogliente e una spaziosa camera matrimoniale. Le ampie verande rappresentano un punto di forza, ideali per momenti di relax all'aperto e per godere della"
   },
   {
     "id": "subito-672717247",
@@ -4203,7 +4125,7 @@
         "url": "https://www.subito.it/appartamenti/appartamento-132-mq-arredato-e-climatizzato-barletta-andria-trani-672717247.htm",
         "price": 75000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.310Z",
+        "lastChecked": "2027-01-01T17:52:01.423Z",
         "externalId": "672717247"
       }
     ],
@@ -4216,55 +4138,6 @@
       }
     ],
     "description": "Appartamento completamente arredato e climatizzato. Fornito di 1 camera da letto, 1 cameretta, 1 ufficio, un ampio salone, 1 cucina con piano ad induzione, un ingresso ed un bagno. Totale metratura: 132 metri quadri. Installati di recente 3 climatizzatori (ufficio, camera da letto e cucina. L'abitazione è situata in un condominio al terzo piano rialzato senza ascensore. Sul ter"
-  },
-  {
-    "id": "subito-662499760",
-    "title": "Immobile in asta di 115 m² con box auto a Canosa d",
-    "macroArea": "bat",
-    "subZone": "bat_murgia_entroterra",
-    "province": "BT",
-    "municipality": "Canosa di Puglia",
-    "microZone": "Canosa di Puglia",
-    "lat": 41.21714,
-    "lng": 16.07167,
-    "seaDistanceKm": 21,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "investimento_bnb"
-    ],
-    "features": [
-      "box_posto_auto"
-    ],
-    "sqm": 115,
-    "rooms": 1,
-    "bathrooms": 2,
-    "floor": "4° piano",
-    "currentPrice": 67070,
-    "initialPrice": 67070,
-    "listedAt": "2026-09-28",
-    "zoneBenchmarkEurSqm": 980,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/c1/c1df192e-c33a-4a2d-89e6-d9e1826f1ccb?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/appartamenti/immobile-in-asta-di-115-m²-con-box-auto-a-canosa-d-barletta-andria-trani-662499760.htm",
-        "price": 67070,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.310Z",
-        "externalId": "662499760"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-09-28",
-        "price": 67070,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4627569 - 03/12/2026 (132253612) - Quota 1/2 di appartamento in asta a Canosa di Puglia (BT) - Via Giovanni Falcone 25 (CAP 76012) L'immobile in asta si trova a Canosa di Puglia (BT), in Via Giovanni Falcone 25, ed è parte di un fabbricato situato nella zona periferica del comune. L'edificio è stato realizzato in virtù di concessioni edilizie rilasciate tra il 1988 e il 199"
   },
   {
     "id": "subito-658640150",
@@ -4301,7 +4174,7 @@
         "url": "https://www.subito.it/appartamenti/casa-indipendente-barletta-andria-trani-658640150.htm",
         "price": 50000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.310Z",
+        "lastChecked": "2027-01-01T17:52:01.424Z",
         "externalId": "658640150"
       }
     ],
@@ -4314,6 +4187,57 @@
       }
     ],
     "description": "In vendita - Appartamento 70 mq con terrazzo | Canosa di Puglia - Zona Centrale Nel cuore di Canosa di Puglia, in una zona centrale e ben servita, proponiamo in vendita un luminoso appartamento di 70 mq al primo piano, ideale sia come abitazione che come investimento. Composizione Cucina abitabile Due ampie camere Disimpegno Bagno Balconi Ampio terrazzo L'immobile è dotato di p"
+  },
+  {
+    "id": "subito-673104908",
+    "title": "Intera Palazzina tre livelli",
+    "macroArea": "bat",
+    "subZone": "bat_murgia_entroterra",
+    "province": "BT",
+    "municipality": "Canosa di Puglia",
+    "microZone": "Canosa di Puglia",
+    "lat": 41.22211,
+    "lng": 16.06458,
+    "seaDistanceKm": 21,
+    "category": "indipendente",
+    "condition": "abitabile",
+    "strategies": [
+      "investimento_bnb",
+      "prima_casa"
+    ],
+    "features": [
+      "terrazzo",
+      "volte_pietra"
+    ],
+    "sqm": 120,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "Rialzato° piano",
+    "currentPrice": 89000,
+    "initialPrice": 89000,
+    "listedAt": "2026-12-26",
+    "zoneBenchmarkEurSqm": 980,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/e3/e32c5a5c-5f65-45b0-903f-61061869dbf8?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/intera-palazzina-tre-livelli-barletta-andria-trani-673104908.htm",
+        "price": 89000,
+        "agencyName": "Privato su Subito.it",
+        "lastChecked": "2027-01-01T17:52:01.423Z",
+        "externalId": "673104908"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-12-26",
+        "price": 89000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "🏡 Palazzina indipendente con terrazzo panoramico – Canosa di Puglia (BT) 📍 In una delle zone più apprezzate della città, a pochi passi dal nuovo Museo “Mazzini”, propongo in vendita una soluzione indipendente disposta su più livelli, ideale sia come abitazione principale sia come investimento. ✨ Caratteristiche principali: 🔹 Piano Terra •Ampia sala soggiorno con angolo cottu"
   },
   {
     "id": "subito-666271865",
@@ -4351,7 +4275,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/privato-vende-villino-lecce-666271865.htm",
         "price": 140000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.463Z",
+        "lastChecked": "2027-01-01T17:52:02.285Z",
         "externalId": "666271865"
       }
     ],
@@ -4364,54 +4288,6 @@
       }
     ],
     "description": "Privato vende villino doppia entrata, 600 mq. 190 mq abitazione, 90 mq. copertura in legno open space chiusa con camino e parquet, scala per terrazzo con possibilità realizzare lavanderia sopra di 32 mq, piu giardino con piante ed alberi 200 mq, piu 2 posti auto all'interno Abitazione composta da 8 vani, 2 bagni, più 1 open space in legno, 1 depandance in legno come deposito, c"
-  },
-  {
-    "id": "subito-666943105",
-    "title": "Immobile in asta di 220 m² con più di 5 locali a L",
-    "macroArea": "salento",
-    "subZone": "salento_lecce_barocco",
-    "province": "LE",
-    "municipality": "Lecce",
-    "microZone": "Lecce",
-    "lat": 40.34654,
-    "lng": 18.17634,
-    "seaDistanceKm": 11,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "investimento_bnb"
-    ],
-    "features": [
-      "giardino_terreno"
-    ],
-    "sqm": 220,
-    "rooms": 6,
-    "bathrooms": 2,
-    "currentPrice": 97490,
-    "initialPrice": 97490,
-    "listedAt": "2026-11-03",
-    "zoneBenchmarkEurSqm": 1750,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/80/80cd4c80-2e2b-474c-9bd5-4ec0f753c275?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-220-m²-con-piu-di-5-locali-a-l-lecce-666943105.htm",
-        "price": 97490,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.463Z",
-        "externalId": "666943105"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-11-03",
-        "price": 97490,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4654169 - 15/02/2027 (134330597) - Casa indipendente in asta a Lecce (LE) - Via G. Casciaro 57 (CAP 73100) L'immobile in asta è una casa indipendente situata al piano terra in Via G. Casciaro n. 57 a Lecce, in una zona semi-periferica a nord della città. Fa parte di un fabbricato di vecchia costruzione con ingresso comune e si trova in un contesto prevalentemente residenzia"
   },
   {
     "id": "subito-670721648",
@@ -4447,7 +4323,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-singola-lecce-670721648.htm",
         "price": 40000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.463Z",
+        "lastChecked": "2027-01-01T17:52:02.284Z",
         "externalId": "670721648"
       }
     ],
@@ -4460,6 +4336,56 @@
       }
     ],
     "description": "vendo casa da ristrutturare a torre rinalda di lecce a 40 mt circa dal mare in posizione dove la spiaggia e il mare sono bellissimi"
+  },
+  {
+    "id": "subito-672991733",
+    "title": "5 LOCALI A LECCE",
+    "macroArea": "salento",
+    "subZone": "salento_lecce_barocco",
+    "province": "LE",
+    "municipality": "Lecce",
+    "microZone": "Lecce",
+    "lat": 40.35658,
+    "lng": 18.17358,
+    "seaDistanceKm": 11,
+    "category": "villa",
+    "condition": "abitabile",
+    "strategies": [
+      "casa_vacanze",
+      "prima_casa"
+    ],
+    "features": [
+      "terrazzo"
+    ],
+    "sqm": 258,
+    "rooms": 6,
+    "bathrooms": 3,
+    "floor": "1° piano",
+    "currentPrice": 165000,
+    "initialPrice": 165000,
+    "listedAt": "2026-12-24",
+    "zoneBenchmarkEurSqm": 1750,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/cc/cc6492be-c018-49b7-9a04-bc52e0bcc7a4?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/5-locali-a-lecce-lecce-672991733.htm",
+        "price": 165000,
+        "agencyName": "TECNOCASA - IMMOBILIARE OBELISCO  SRLU",
+        "lastChecked": "2027-01-01T17:52:02.044Z",
+        "externalId": "672991733"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-12-24",
+        "price": 165000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "Nella tranquilla zona di Via Adriatica, nel comune di Lecce, siamo lieti di proporre in vendita la nuda proprietà di una villetta indipendente situata in Via Adriatica. Questa proprietà, risalente agli anni '70, offre un'ampia metratura di quasi 260 mq, distribuiti su un unico piano terra. La villetta è composta da cinque locali, ideali per chi cerca spazi generosi e ben distri"
   },
   {
     "id": "subito-672598675",
@@ -4500,7 +4426,7 @@
         "url": "https://www.subito.it/appartamenti/appartamento-in-multiproprieta-alimini-2-lecce-672598675.htm",
         "price": 56000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.550Z",
+        "lastChecked": "2027-01-01T17:52:02.538Z",
         "externalId": "672598675"
       }
     ],
@@ -4553,7 +4479,7 @@
         "url": "https://www.subito.it/appartamenti/bilocale-residence-serra-alimini-2-salento-lecce-304364048.htm",
         "price": 75000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.550Z",
+        "lastChecked": "2027-01-01T17:52:02.538Z",
         "externalId": "304364048"
       }
     ],
@@ -4603,10 +4529,10 @@
     "providers": [
       {
         "provider": "subito",
-        "url": "https://www.subito.it/appartamenti/appartamento-di-60-m²-con-2-locali-e-box-auto-a-ot-lecce-658714073.htm",
+        "url": "https://www.subito.it/appartamenti/appartamento-di-60-m%C2%B2-con-2-locali-e-box-auto-a-ot-lecce-658714073.htm",
         "price": 149000,
         "agencyName": "Gruppo Ricercato Immobiliare",
-        "lastChecked": "2027-01-01T17:43:37.550Z",
+        "lastChecked": "2027-01-01T17:52:02.538Z",
         "externalId": "658714073"
       }
     ],
@@ -4619,57 +4545,6 @@
       }
     ],
     "description": "Rif:MR (122707390) - Il Gruppo Ricercato Immobiliare ha il piacere di proporre in esclusiva la vendita di un grazioso appartamento a Otranto, precisamente in Via Santa Chiara D' Assisi a soli 700 mt dalle acque cristalline, sabbia dorata e calette nascoste della meravigliosa Otranto. La soluzione proposta è posta al primo piano sprovvisto di ascensore e si presenta in ottime co"
-  },
-  {
-    "id": "subito-670371430",
-    "title": "Immobile in asta di 161 m² a Gallipoli",
-    "macroArea": "salento",
-    "subZone": "salento_ionico",
-    "province": "LE",
-    "municipality": "Gallipoli",
-    "microZone": "Gallipoli",
-    "lat": 40.06227,
-    "lng": 17.98597,
-    "seaDistanceKm": 0.35,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "casa_vacanze",
-      "investimento_bnb"
-    ],
-    "features": [
-      "vista_mare",
-      "terrazzo",
-      "giardino_terreno"
-    ],
-    "sqm": 161,
-    "rooms": 1,
-    "bathrooms": 2,
-    "currentPrice": 73150,
-    "initialPrice": 73150,
-    "listedAt": "2026-12-01",
-    "zoneBenchmarkEurSqm": 2250,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/98/98676a66-08a3-4f09-90b7-99c7c91ebd1b?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/ville-singole-e-a-schiera/immobile-in-asta-di-161-m²-a-gallipoli-lecce-670371430.htm",
-        "price": 73150,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:37.681Z",
-        "externalId": "670371430"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-12-01",
-        "price": 73150,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4668079 - 03/03/2027 (135181727) - Villa in asta a Gallipoli (LE) - Strada Statale Gallipoli - Taviano (complanare) in contrada Masseria Nuova Situata nel Comune di Gallipoli (LE), in Contrada Masseria Nuova, con accesso da strada complanare lungo la S.S. Gallipoli - Taviano, questa villetta in asta si trova in una zona periferica con traffico locale, circondata da aree res"
   },
   {
     "id": "subito-672976461",
@@ -4710,7 +4585,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/villa-singola-a-gallipoli-lecce-672976461.htm",
         "price": 280000,
         "agencyName": "TECNOCASA - STUDIO SAN SEBASTIANO  SAS",
-        "lastChecked": "2027-01-01T17:43:37.681Z",
+        "lastChecked": "2027-01-01T17:52:03.669Z",
         "externalId": "672976461"
       }
     ],
@@ -4761,7 +4636,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/fabbricato-deposito-con-ampio-terreno-lecce-668909619.htm",
         "price": 43000,
         "agencyName": "\" C S P SERVIZI IMMOBILIARI \"",
-        "lastChecked": "2027-01-01T17:43:37.682Z",
+        "lastChecked": "2027-01-01T17:52:03.669Z",
         "externalId": "668909619"
       }
     ],
@@ -4774,6 +4649,58 @@
       }
     ],
     "description": "In splendida posizione di campagna, immerso nella quiete e nella natura, si propone in vendita un fabbricato rurale di circa 55 mq, composto da due vani principali e un bagno. L'immobile si presta perfettamente come casa di campagna, punto d'appoggio per fine settimana o piccola abitazione rurale. All'esterno è presente un ampio gazebo, ideale per momenti di relax all’aperto, p"
+  },
+  {
+    "id": "subito-673046294",
+    "title": "4 LOCALI A GALLIPOLI",
+    "macroArea": "salento",
+    "subZone": "salento_ionico",
+    "province": "LE",
+    "municipality": "Gallipoli",
+    "microZone": "Gallipoli",
+    "lat": 40.05125,
+    "lng": 17.98915,
+    "seaDistanceKm": 0.35,
+    "category": "appartamento",
+    "condition": "abitabile",
+    "strategies": [
+      "casa_vacanze",
+      "investimento_bnb",
+      "prima_casa"
+    ],
+    "features": [
+      "vista_mare",
+      "terrazzo"
+    ],
+    "sqm": 140,
+    "rooms": 4,
+    "bathrooms": 2,
+    "floor": "3° piano",
+    "currentPrice": 130000,
+    "initialPrice": 130000,
+    "listedAt": "2026-12-25",
+    "zoneBenchmarkEurSqm": 2250,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/56/560e9f7a-7fd4-40fe-a5ee-f8cb703f5ddf?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/4-locali-a-gallipoli-lecce-673046294.htm",
+        "price": 130000,
+        "agencyName": "TECNOCASA - STUDIO SAN SEBASTIANO  SAS",
+        "lastChecked": "2027-01-01T17:52:03.385Z",
+        "externalId": "673046294"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-12-25",
+        "price": 130000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "GALLIPOLI-CORSO ITALIA: Inserito in un piccolo contesto condominiale, proponiamo in vendita un appartamento di ampia metratura, posto al terzo ed ultimo piano. L'appartamento si compone, al suo interno, di un grande soggiorno-pranzo, cucina abitabile, tre camere da letto, ripostiglio e doppi servizi. Dotato di quattro balconi, consente di godere di una meraviglisa vista panoram"
   },
   {
     "id": "subito-663203228",
@@ -4813,7 +4740,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/bifamiliare-a-300mt-dal-mare-a-torre-inserraglio-lecce-663203228.htm",
         "price": 165000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.810Z",
+        "lastChecked": "2027-01-01T17:52:04.837Z",
         "externalId": "663203228"
       }
     ],
@@ -4862,7 +4789,7 @@
         "url": "https://www.subito.it/appartamenti/4-locali-a-nardo-lecce-673060478.htm",
         "price": 125000,
         "agencyName": "Tecnorete - STUDIO TAURO sas",
-        "lastChecked": "2027-01-01T17:43:37.752Z",
+        "lastChecked": "2027-01-01T17:52:04.600Z",
         "externalId": "673060478"
       }
     ],
@@ -4912,7 +4839,7 @@
         "url": "https://www.subito.it/appartamenti/multilocale-a-nardo-lecce-673042861.htm",
         "price": 144000,
         "agencyName": "TECNOCASA - STUDIO NARDO' SAS",
-        "lastChecked": "2027-01-01T17:43:37.753Z",
+        "lastChecked": "2027-01-01T17:52:04.600Z",
         "externalId": "673042861"
       }
     ],
@@ -4963,7 +4890,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-indipendente-a-porto-cesareo-lecce-672930162.htm",
         "price": 98000,
         "agencyName": "TECNOCASA - STUDIO NARDO' SAS",
-        "lastChecked": "2027-01-01T17:43:37.957Z",
+        "lastChecked": "2027-01-01T17:52:05.503Z",
         "externalId": "672930162"
       }
     ],
@@ -5015,7 +4942,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-grande-lecce-669550698.htm",
         "price": 165000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.958Z",
+        "lastChecked": "2027-01-01T17:52:05.503Z",
         "externalId": "669550698"
       }
     ],
@@ -5068,7 +4995,7 @@
         "url": "https://www.subito.it/appartamenti/villaggio-puntagrossa-porto-cesareo-lecce-499115792.htm",
         "price": 89000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:37.851Z",
+        "lastChecked": "2027-01-01T17:52:05.160Z",
         "externalId": "499115792"
       }
     ],
@@ -5081,55 +5008,6 @@
       }
     ],
     "description": "Vendo quote di multiproprietà azionaria grazie alle quale potrete soggiornare nel Villaggio-Resort Punta Grossa di Porto Cesareo (Lecce) da giugno a settembre in un appartamento confortevole, ben arredato e a misura di bambino. Possibilità di 6 posti letto. Bella veranda e piccolo giardino. Il Villaggio dista circa 300 m dalla spiaggia e offre innumerevoli servizi e svaghi, in "
-  },
-  {
-    "id": "subito-670835076",
-    "title": "Immobile in asta di 110 m² con più di 5 locali a M",
-    "macroArea": "salento",
-    "subZone": "salento_adriatico",
-    "province": "LE",
-    "municipality": "Melendugno",
-    "microZone": "Melendugno",
-    "lat": 40.27954,
-    "lng": 18.40332,
-    "seaDistanceKm": 1.2,
-    "category": "asta_opportunita",
-    "condition": "abitabile",
-    "strategies": [
-      "casa_vacanze",
-      "investimento_bnb"
-    ],
-    "features": [
-      "terrazzo"
-    ],
-    "sqm": 110,
-    "rooms": 6,
-    "bathrooms": 1,
-    "currentPrice": 37420,
-    "initialPrice": 37420,
-    "listedAt": "2026-12-05",
-    "zoneBenchmarkEurSqm": 2050,
-    "primaryProvider": "subito",
-    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/54/54c8e94c-d285-46a5-9211-abc5f4899fc4?rule=card-desktop-new-small-1x-auto",
-    "providers": [
-      {
-        "provider": "subito",
-        "url": "https://www.subito.it/appartamenti/immobile-in-asta-di-110-m²-con-piu-di-5-locali-a-m-lecce-670835076.htm",
-        "price": 37420,
-        "agencyName": "Aste Florio",
-        "lastChecked": "2027-01-01T17:43:38.010Z",
-        "externalId": "670835076"
-      }
-    ],
-    "priceHistory": [
-      {
-        "date": "2026-12-05",
-        "price": 37420,
-        "provider": "subito",
-        "note": "Pubblicato su Subito.it"
-      }
-    ],
-    "description": "Rif:4670903 - 23/02/2027 (135354025) - Appartamento in asta a Melendugno (LE) - Via Dante Alighieri 16 (CAP 73026) Unità immobiliare ad uso abitativo sita nel Comune di Melendugno alla Via Dante Alighieri n. 16, inserita nel contesto del centro abitato in zona di rispetto del centro storico. Superficie e distribuzione interna L'immobile si sviluppa interamente al piano terra pe"
   },
   {
     "id": "subito-665452980",
@@ -5167,7 +5045,7 @@
         "url": "https://www.subito.it/appartamenti/terratetto-unifamiliare-via-guglielmo-marconi-12-lecce-665452980.htm",
         "price": 85000,
         "agencyName": "Tempocasa Cavallino",
-        "lastChecked": "2027-01-01T17:43:38.010Z",
+        "lastChecked": "2027-01-01T17:52:05.715Z",
         "externalId": "665452980"
       }
     ],
@@ -5219,7 +5097,7 @@
         "url": "https://www.subito.it/appartamenti/torre-saracena-melendugno-lecce-631058693.htm",
         "price": 45000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:38.010Z",
+        "lastChecked": "2027-01-01T17:52:05.716Z",
         "externalId": "631058693"
       }
     ],
@@ -5232,6 +5110,57 @@
       }
     ],
     "description": "In viale della Moschea, nel famoso villaggio di torre Saracena, a soli due minuti dalle acque cristalline e dai famosi faraglioni di torre Sant' Andrea e a 4 minuti dalle rinomate spiaggie di torre dell' Orso, appartamento luminoso, e molto accogliente... è la soluzione perfetta per chi desidera il relax del mare con la comodità di un' appartamento pronto da vivere, oppure da m"
+  },
+  {
+    "id": "subito-663156072",
+    "title": "Appartamento al primo piano a Melendugno",
+    "macroArea": "salento",
+    "subZone": "salento_adriatico",
+    "province": "LE",
+    "municipality": "Melendugno",
+    "microZone": "Melendugno",
+    "lat": 40.27689,
+    "lng": 18.40039,
+    "seaDistanceKm": 1.2,
+    "category": "appartamento",
+    "condition": "abitabile",
+    "strategies": [
+      "casa_vacanze",
+      "investimento_bnb",
+      "prima_casa"
+    ],
+    "features": [
+      "terrazzo"
+    ],
+    "sqm": 68,
+    "rooms": 4,
+    "bathrooms": 1,
+    "floor": "1° piano",
+    "currentPrice": 60000,
+    "initialPrice": 60000,
+    "listedAt": "2026-10-03",
+    "zoneBenchmarkEurSqm": 2050,
+    "primaryProvider": "subito",
+    "imageUrl": "https://images.sbito.it/api/v1/sbt-ads-images-pro/images/b2/b202e5c4-cc76-4137-84a9-36fd9dbafe7c?rule=card-desktop-new-small-1x-auto",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/appartamenti/appartamento-al-primo-piano-a-melendugno-lecce-663156072.htm",
+        "price": 60000,
+        "agencyName": "Privato su Subito.it",
+        "lastChecked": "2027-01-01T17:52:05.715Z",
+        "externalId": "663156072"
+      }
+    ],
+    "priceHistory": [
+      {
+        "date": "2026-10-03",
+        "price": 60000,
+        "provider": "subito",
+        "note": "Pubblicato su Subito.it"
+      }
+    ],
+    "description": "Vendesi appartamento disponibilità immediata"
   },
   {
     "id": "subito-657099921",
@@ -5269,7 +5198,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/villa-singola-da-ristrutturare-lecce-657099921.htm",
         "price": 85000,
         "agencyName": "Privato su Subito.it",
-        "lastChecked": "2027-01-01T17:43:38.121Z",
+        "lastChecked": "2027-01-01T17:52:06.612Z",
         "externalId": "657099921"
       }
     ],
@@ -5319,7 +5248,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-indipendente-salve-lecce-663828700.htm",
         "price": 130000,
         "agencyName": "GRUPPO BODINI S.R.L.",
-        "lastChecked": "2027-01-01T17:43:38.121Z",
+        "lastChecked": "2027-01-01T17:52:06.612Z",
         "externalId": "663828700"
       }
     ],
@@ -5372,7 +5301,7 @@
         "url": "https://www.subito.it/ville-singole-e-a-schiera/casa-indipendente-a-salve-lecce-672966181.htm",
         "price": 280000,
         "agencyName": "Agenzia su Subito.it",
-        "lastChecked": "2027-01-01T17:43:38.121Z",
+        "lastChecked": "2027-01-01T17:52:06.612Z",
         "externalId": "672966181"
       }
     ],

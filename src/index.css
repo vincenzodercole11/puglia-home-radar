@@ -30,28 +30,33 @@
 .radar-pin-wrapper {
   background: transparent;
   border: none;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto !important;
 }
 
 .radar-pin {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 9999px;
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), 0 0 0 1.5px rgba(255, 255, 255, 0.22);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
   cursor: pointer;
-  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 .radar-pin:hover,
 .radar-pin.is-selected {
-  transform: translate(-50%, -56%) scale(1.12);
+  transform: scale(1.12);
   z-index: 999 !important;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65), 0 0 0 2.5px #fbbf24;
 }

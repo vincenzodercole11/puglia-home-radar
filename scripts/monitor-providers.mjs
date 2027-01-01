@@ -433,7 +433,7 @@ async function harvestCasaTown(town, maxItems = 4) {
     const sqm = Number(it.features.mq);
     const rooms = Number(it.features.rooms) || 3;
     const bathrooms = Number(it.features.bathrooms) || 1;
-    const url = `https://www.casa.it${it.uri}`;
+    const url = new URL(`https://www.casa.it${it.uri}`).href;
     const street = it.geoInfos?.street || it.title?.main || town.municipality;
     const title = (it.highlight || it.title?.main || `Immobile a ${town.municipality}`).trim();
     const desc = (it.description || title).replace(/\s+/g, ' ').trim();
@@ -524,10 +524,16 @@ async function harvestSubitoTown(town, maxItems = 3) {
     for (const it of list) {
       const priceVal = Number(it?.features?.['/price']?.values?.[0]?.key);
       const sqmVal = Number(it?.features?.['/size']?.values?.[0]?.key);
-      const adUrl = it?.urls?.default;
-      if (!adUrl || !priceVal || priceVal < 35000 || priceVal > 550000 || !sqmVal || sqmVal < 32 || sqmVal > 600) {
+      const rawAdUrl = it?.urls?.default;
+      if (!rawAdUrl || !priceVal || priceVal < 40000 || priceVal > 550000 || !sqmVal || sqmVal < 35 || sqmVal > 600) {
         continue;
       }
+      // Exclude duplicate auction resellers on Subito so Subito brings genuine private & agency listings
+      const combinedSubText = `${it.subject || ''} ${it.body || ''}`.toLowerCase();
+      if (/\basta\b|tribunale|procedura conclusa|asteflorio|gobid/i.test(combinedSubText)) {
+        continue;
+      }
+      const adUrl = new URL(rawAdUrl).href;
 
       const urnId = (it.urn || adUrl).split(':').pop().replace(/\D/g, '') || String(Date.now());
       const rooms = parseInt(it?.features?.['/room']?.values?.[0]?.value || '3', 10) || 3;

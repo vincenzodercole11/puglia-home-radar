@@ -29,6 +29,15 @@ interface ListingDetailDrawerProps {
   onRecordPriceUpdate: (listingId: string, newPrice: number, note: string) => void;
 }
 
+function safeHref(rawUrl?: string): string {
+  if (!rawUrl) return '#';
+  try {
+    return new URL(rawUrl.trim()).href;
+  } catch {
+    return encodeURI(rawUrl.trim());
+  }
+}
+
 export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
   listing,
   isFavorite,
@@ -43,6 +52,9 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
   const [showPriceEditor, setShowPriceEditor] = useState<boolean>(false);
 
   if (!listing) return null;
+
+  const bestOffer = [...listing.providers].sort((a, b) => a.price - b.price)[0];
+  const primaryHref = safeHref(bestOffer?.url);
 
   const history = listing.priceHistory.length > 0
     ? listing.priceHistory
@@ -129,12 +141,12 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               className="h-full w-full object-cover"
             />
             <a
-              href={listing.providers[0]?.url}
+              href={primaryHref}
               target="_blank"
-              rel="noreferrer"
-              className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-amber-300 backdrop-blur-sm hover:bg-slate-900"
+              rel="noopener noreferrer"
+              className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-400"
             >
-              Apri annuncio originale <ExternalLink className="h-3 w-3" />
+              Apri su {bestOffer ? PROVIDERS[bestOffer.provider].short : 'Portale'} <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
         )}
@@ -207,6 +219,19 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               </div>
             ))}
           </div>
+        )}
+
+        {/* Primary Direct Portal Link CTA */}
+        {bestOffer && (
+          <a
+            href={primaryHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:brightness-110"
+          >
+            <ExternalLink className="h-4 w-4" />
+            Vai all’Annuncio su {PROVIDERS[bestOffer.provider].name} ({formatEur(bestOffer.price)})
+          </a>
         )}
 
         {/* Telegram Quick Actions */}
@@ -287,10 +312,10 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                 return (
                   <a
                     key={`${po.provider}-${idx}`}
-                    href={po.url}
+                    href={safeHref(po.url)}
                     target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 transition hover:border-slate-600"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 transition hover:border-amber-500/60"
                   >
                     <div>
                       <div className="flex items-center gap-2">

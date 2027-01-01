@@ -72,6 +72,8 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const focusRingsLayerRef = useRef<L.LayerGroup | null>(null);
+  const onSelectRef = useRef(onSelectListing);
+  onSelectRef.current = onSelectListing;
 
   const [tileStyle, setTileStyle] = useState<TileStyle>('topo');
   const [showFocusZones, setShowFocusZones] = useState<boolean>(true);
@@ -199,21 +201,24 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       const icon = L.divIcon({
         className: 'radar-pin-wrapper',
         html,
-        iconSize: [0, 0],
+        iconSize: [124, 34],
+        iconAnchor: [62, 17],
       });
 
       const marker = L.marker([item.lat, item.lng], {
         icon,
+        interactive: true,
+        bubblingMouseEvents: false,
         zIndexOffset: isSelected ? 1000 : item.dropFromInitialPct >= 10 ? 500 : 100,
       });
 
       marker.on('click', () => {
-        onSelectListing(item);
+        onSelectRef.current(item);
       });
 
       marker.addTo(group);
     });
-  }, [listings, selectedId, onSelectListing]);
+  }, [listings, selectedId]);
 
   const fitFilteredBounds = () => {
     const map = mapRef.current;

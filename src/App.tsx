@@ -75,13 +75,22 @@ const INITIAL_FILTERS: FilterState = {
 };
 
 const STORAGE_KEYS = {
-  customListings: 'phr_custom_listings_v1',
-  priceOverrides: 'phr_price_overrides_v1',
-  favorites: 'phr_favorites_v1',
-  reminders: 'phr_reminders_v1',
-  alertRules: 'phr_alert_rules_v1',
+  customListings: 'phr_custom_listings_v2',
+  priceOverrides: 'phr_price_overrides_v2',
+  favorites: 'phr_favorites_v2',
+  reminders: 'phr_reminders_v2',
+  alertRules: 'phr_alert_rules_v2',
   telegramCfg: 'phr_telegram_cfg_v1',
 };
+
+function safeExternalUrl(raw?: string): string {
+  if (!raw) return '#';
+  try {
+    return new URL(raw.trim()).href;
+  } catch {
+    return encodeURI(raw.trim());
+  }
+}
 
 export function App() {
   const [baseListings, setBaseListings] = useState<PropertyListing[]>([]);
@@ -180,9 +189,10 @@ export function App() {
     }, 4500);
   };
 
-  // Load static JSON data (updated automatically by GitHub Actions cron!)
+  // Load static JSON data with cache-busting so GitHub Pages CDN never serves stale links
   useEffect(() => {
-    fetch('./data/listings.json')
+    const bust = `v=${Date.now()}`;
+    fetch(`./data/listings.json?${bust}`, { cache: 'no-store' })
       .then((r) => r.json())
       .then((data: PropertyListing[]) => {
         setBaseListings(data);
@@ -190,7 +200,7 @@ export function App() {
       .catch(() => {});
 
     if (reminders.length === 0) {
-      fetch('./data/reminders.json')
+      fetch(`./data/reminders.json?${bust}`, { cache: 'no-store' })
         .then((r) => r.json())
         .then((data: TelegramReminder[]) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -914,13 +924,13 @@ export function App() {
                             </button>
                             {bestProvider && (
                               <a
-                                href={bestProvider.url}
+                                href={safeExternalUrl(bestProvider.url)}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold ${PROVIDERS[bestProvider.provider].badgeClass}`}
+                                className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${PROVIDERS[bestProvider.provider].badgeClass}`}
                               >
-                                {PROVIDERS[bestProvider.provider].short}
+                                Apri {PROVIDERS[bestProvider.provider].short}
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             )}
