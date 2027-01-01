@@ -19,7 +19,7 @@ interface PugliaMapProps {
 }
 
 type TileStyle = 'topo' | 'osm' | 'dark' | 'satellite';
-type PinColorMode = 'alerts' | 'heatmap_sqm';
+type PinColorMode = 'alerts' | 'heatmap_sqm' | 'heatmap_rent_sqm';
 
 const TILE_LAYERS: Record<TileStyle, { label: string; url: string; attribution: string }> = {
   topo: {
@@ -48,6 +48,16 @@ function getPinClassAndBadge(
   item: EnrichedListing,
   mode: PinColorMode
 ): { cls: string; badge: string } {
+  if (mode === 'heatmap_rent_sqm') {
+    const r = item.zoneRentEurSqmMonth;
+    const badge = `${r.toFixed(1).replace('.', ',')}€/mq·m`;
+    if (r >= 10.5) return { cls: 'radar-pin-heat-1', badge };
+    if (r >= 9.2) return { cls: 'radar-pin-heat-2', badge };
+    if (r >= 8.0) return { cls: 'radar-pin-heat-3', badge };
+    if (r >= 6.8) return { cls: 'radar-pin-heat-4', badge };
+    return { cls: 'radar-pin-heat-5', badge };
+  }
+
   if (mode === 'heatmap_sqm') {
     const sqmPrice = item.pricePerSqm;
     const badge = `${sqmPrice}€/mq`;
@@ -470,7 +480,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
             </button>
 
             <button
-              onClick={() => setPinMode((m) => (m === 'alerts' ? 'heatmap_sqm' : 'alerts'))}
+              onClick={() => setPinMode((m) => (m === 'heatmap_sqm' ? 'alerts' : 'heatmap_sqm'))}
               className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                 pinMode === 'heatmap_sqm'
                   ? 'bg-emerald-500 text-slate-950'
@@ -478,7 +488,21 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
               }`}
             >
               <Flame className="h-3.5 w-3.5 text-amber-400" />
-              {pinMode === 'heatmap_sqm' ? 'Heatmap €/mq ON' : '€/mq'}
+              {pinMode === 'heatmap_sqm' ? 'Acquisto €/mq ON' : '€/mq'}
+            </button>
+
+            <button
+              onClick={() =>
+                setPinMode((m) => (m === 'heatmap_rent_sqm' ? 'alerts' : 'heatmap_rent_sqm'))
+              }
+              className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                pinMode === 'heatmap_rent_sqm'
+                  ? 'bg-teal-400 text-slate-950'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+              title="Mostra canone medio di affitto al mq/mese nella zona"
+            >
+              <span>🔑 {pinMode === 'heatmap_rent_sqm' ? 'Affitto €/mq ON' : 'Affitto €/mq'}</span>
             </button>
 
             <button
@@ -580,7 +604,26 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       )}
 
       <div className="pointer-events-auto absolute bottom-3 left-3 z-[500] hidden sm:flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2 text-[11px] text-slate-300 shadow-lg backdrop-blur-md">
-        {pinMode === 'heatmap_sqm' ? (
+        {pinMode === 'heatmap_rent_sqm' ? (
+          <>
+            <span className="font-bold text-slate-200">Affitto Medio Zona (€/mq/mese):</span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600"></span> ≥10,5€
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-green-600"></span> 9,2-10,4€
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-600"></span> 8,0-9,1€
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-600"></span> 6,8-7,9€
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-600"></span> &lt;6,8€
+            </span>
+          </>
+        ) : pinMode === 'heatmap_sqm' ? (
           <>
             <span className="font-bold text-slate-200">Heatmap €/mq:</span>
             <span className="flex items-center gap-1">

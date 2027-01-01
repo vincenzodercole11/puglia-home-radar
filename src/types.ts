@@ -138,6 +138,9 @@ export interface ComputedAlert {
 
 export interface EnrichedListing extends PropertyListing {
   pricePerSqm: number;
+  zoneRentEurSqmMonth: number;
+  estimatedMonthlyRentEur: number;
+  grossLongTermYieldPct: number;
   dropFromInitialEur: number;
   dropFromInitialPct: number;
   dropRecentEur: number;
@@ -225,7 +228,14 @@ export interface FilterState {
   maxSeaDistanceKm: number | '';
   onlyWithAlerts: boolean;
   onlyFavorites: boolean;
-  sortBy: 'deal_score' | 'drop_pct' | 'price_asc' | 'eur_sqm_asc' | 'newest' | 'yield_desc';
+  sortBy:
+    | 'deal_score'
+    | 'drop_pct'
+    | 'price_asc'
+    | 'eur_sqm_asc'
+    | 'newest'
+    | 'yield_desc'
+    | 'rent_yield_desc';
 }
 
 export interface TelegramConfig {

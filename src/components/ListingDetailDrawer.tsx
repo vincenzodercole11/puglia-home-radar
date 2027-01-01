@@ -25,7 +25,7 @@ import {
   PROVIDERS,
 } from '../data/taxonomy';
 import { CrmStage, EnrichedListing, ListingUserMeta } from '../types';
-import { formatDateIt, formatEur } from '../utils/alertEngine';
+import { formatDateIt, formatEur, formatRentSqm } from '../utils/alertEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from '../utils/openExternal';
 import {
   calculateDetailedSimulation,
@@ -88,6 +88,8 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
   const [interestRatePct, setInterestRatePct] = useState<number>(3.15);
   const [nightlyRate, setNightlyRate] = useState<number>(120);
   const [occupiedNights, setOccupiedNights] = useState<number>(110);
+  const [rentSqmSim, setRentSqmSim] = useState<number>(8.5);
+  const [longTermTaxPct, setLongTermTaxPct] = useState<number>(21);
 
   useEffect(() => {
     if (!listing) return;
@@ -97,6 +99,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
     const tourism = estimateTourismParams(listing);
     setNightlyRate(tourism.nightlyRateEur);
     setOccupiedNights(tourism.occupiedNights);
+    setRentSqmSim(listing.zoneRentEurSqmMonth || 8.5);
   }, [listing?.id]);
 
   if (!listing) return null;
@@ -127,6 +130,8 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
     interestRatePct,
     nightlyRateEur: nightlyRate,
     occupiedNights,
+    rentEurSqmMonth: rentSqmSim,
+    longTermTaxPct,
   });
 
   const history =
@@ -347,6 +352,24 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                 <div className="truncate font-bold text-slate-200">
                   {PROPERTY_CONDITIONS[listing.condition].label.split(' ')[0]}
                 </div>
+              </div>
+            </div>
+
+            {/* Zone Average Rental €/mq/month Benchmark Strip */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-500/30 bg-teal-500/10 px-3 py-2 text-[11px]">
+              <div>
+                <span className="text-slate-300">🔑 Affitto medio zona ({listing.municipality}):</span>{' '}
+                <strong className="text-teal-300">
+                  {formatRentSqm(listing.zoneRentEurSqmMonth)}/mese
+                </strong>
+              </div>
+              <div className="text-right">
+                <span className="font-bold text-white">
+                  ~{formatEur(listing.estimatedMonthlyRentEur)}/mese
+                </span>{' '}
+                <span className="text-teal-300 font-semibold">
+                  (Resa lorda {listing.grossLongTermYieldPct}%)
+                </span>
               </div>
             </div>
           </div>
@@ -910,6 +933,94 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                 <span>
                   {simResult.netAnnualCashflowAfterMortgage >= 0 ? '+' : ''}
                   {formatEur(simResult.netAnnualCashflowAfterMortgage)}/anno
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Long-Term Residential Rental Benchmark (€/mq/month) vs Mortgage */}
+          <div className="space-y-2.5 rounded-xl border border-teal-500/30 bg-slate-950 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-teal-300">
+                  4. Affitto Residenziale Lungo Termine (Zona {formatRentSqm(listing.zoneRentEurSqmMonth)}/m)
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Confronto canone mensile di mercato ({listing.municipality}) vs rata mutuo
+                </div>
+              </div>
+              <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setLongTermTaxPct(21)}
+                  className={`rounded-md px-2 py-1 font-bold ${
+                    longTermTaxPct === 21 ? 'bg-teal-500 text-slate-950' : 'text-slate-400'
+                  }`}
+                >
+                  4+4 (21%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLongTermTaxPct(10)}
+                  className={`rounded-md px-2 py-1 font-bold ${
+                    longTermTaxPct === 10 ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                  }`}
+                >
+                  3+2 Conc. (10%)
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 flex justify-between text-[11px]">
+                <span className="text-slate-400">
+                  Canone affitto simulato (media zona: {formatRentSqm(listing.zoneRentEurSqmMonth)}/mese)
+                </span>
+                <strong className="text-teal-300">
+                  {formatRentSqm(rentSqmSim)}/mese ({formatEur(simResult.longTermMonthlyGross)}/m)
+                </strong>
+              </div>
+              <input
+                type="range"
+                min={4.0}
+                max={18.0}
+                step={0.2}
+                value={rentSqmSim}
+                onChange={(e) => setRentSqmSim(Number(e.target.value))}
+                className="w-full accent-teal-400"
+              />
+            </div>
+
+            <div className="space-y-1 border-t border-slate-800 pt-2 text-[11px]">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Canone Lordo Mensile / Annuo ({listing.sqm} mq):</span>
+                <span className="font-bold text-white">
+                  {formatEur(simResult.longTermMonthlyGross)}/m · {formatEur(simResult.longTermAnnualGross)}/a
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">
+                  Netto post Cedolare ({longTermTaxPct}%) & Gestione (5%):
+                </span>
+                <span className="font-bold text-teal-300">
+                  {formatEur(simResult.longTermMonthlyNet)}/m · {formatEur(simResult.longTermAnnualNet)}/a
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">ROI Netto Locazione Classica:</span>
+                <span className="font-extrabold text-white">{simResult.longTermNetYieldPct}% / anno</span>
+              </div>
+              <div
+                className={`flex justify-between border-t border-slate-800 pt-1.5 font-extrabold ${
+                  simResult.longTermMonthlyDeltaAfterMortgage >= 0
+                    ? 'text-emerald-400'
+                    : 'text-amber-300'
+                }`}
+              >
+                <span>Saldo Mensile Affitto Netto vs Rata Mutuo:</span>
+                <span>
+                  {simResult.longTermMonthlyDeltaAfterMortgage >= 0 ? '+' : ''}
+                  {formatEur(simResult.longTermMonthlyDeltaAfterMortgage)}/mese
                 </span>
               </div>
             </div>

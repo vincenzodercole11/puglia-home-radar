@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BarChart3, Download, Sparkles, TrendingDown, X } from 'lucide-react';
 import { MAP_PRESETS } from '../data/taxonomy';
 import { EnrichedListing, ListingUserMeta } from '../types';
-import { formatEur } from '../utils/alertEngine';
+import { formatEur, formatRentSqm } from '../utils/alertEngine';
 import { computeQuickFinancials, CRM_STAGES } from '../utils/financeEngine';
 
 interface MarketAnalyticsModalProps {
@@ -29,6 +29,12 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
     const avgEurSqm = Math.round(
       listings.reduce((acc, l) => acc + l.pricePerSqm, 0) / listings.length
     );
+    const avgRentEurSqm = Number(
+      (listings.reduce((acc, l) => acc + l.zoneRentEurSqmMonth, 0) / listings.length).toFixed(1)
+    );
+    const avgLongTermYield = (
+      listings.reduce((acc, l) => acc + l.grossLongTermYieldPct, 0) / listings.length
+    ).toFixed(1);
     const belowOmiCount = listings.filter((l) => l.vsZoneAvgPct <= -18).length;
     const avgYield = (
       listings.reduce((acc, l) => acc + computeQuickFinancials(l).estimatedNetYieldPct, 0) /
@@ -47,11 +53,18 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
               (group.reduce((a, b) => a + b.vsZoneAvgPct, 0) / group.length).toFixed(1)
             )
           : 0;
+      const groupAvgRentSqm =
+        group.length > 0
+          ? Number(
+              (group.reduce((a, b) => a + b.zoneRentEurSqmMonth, 0) / group.length).toFixed(1)
+            )
+          : 0;
       const topDeal = [...group].sort((a, b) => b.dealScore - a.dealScore)[0];
       return {
         preset,
         count: group.length,
         avgEurSqm: groupAvgSqm,
+        avgRentSqm: groupAvgRentSqm,
         avgVsZone: groupAvgDiscount,
         topDeal,
       };
@@ -64,6 +77,8 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
     return {
       avgPrice,
       avgEurSqm,
+      avgRentEurSqm,
+      avgLongTermYield,
       belowOmiCount,
       avgYield,
       macroStats,
@@ -84,6 +99,9 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
       'Prezzo_EUR',
       'EUR_mq',
       'Vs_Zona_Pct',
+      'Affitto_Zona_EUR_mq_mese',
+      'Canone_Mensile_Stimato_EUR',
+      'Resa_Lorda_Affitto_4x4_Pct',
       'Superficie_mq',
       'Locali',
       'Distanza_Mare_km',
@@ -109,6 +127,9 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
         l.currentPrice,
         l.pricePerSqm,
         l.vsZoneAvgPct,
+        l.zoneRentEurSqmMonth,
+        l.estimatedMonthlyRentEur,
+        l.grossLongTermYieldPct,
         l.sqm,
         l.rooms,
         l.seaDistanceKm,
@@ -174,8 +195,8 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
           </div>
         ) : (
           <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
-            {/* Top 4 Summary Cards */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* Top 5 Summary Cards */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
                 <div className="text-[10px] font-semibold uppercase text-slate-400">
                   Prezzo Medio Selezione
@@ -186,10 +207,21 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
                 <div className="text-[10px] font-semibold uppercase text-slate-400">
-                  Prezzo Medio €/mq
+                  Acquisto Medio €/mq
                 </div>
                 <div className="mt-1 text-lg font-extrabold text-sky-300">
                   {formatEur(stats.avgEurSqm)}/mq
+                </div>
+              </div>
+              <div className="rounded-xl border border-teal-500/30 bg-slate-950 p-3.5">
+                <div className="text-[10px] font-semibold uppercase text-teal-300">
+                  Affitto Medio Zona €/mq
+                </div>
+                <div className="mt-1 text-lg font-extrabold text-teal-300">
+                  {formatRentSqm(stats.avgRentEurSqm)}/m
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Resa 4+4 media: {stats.avgLongTermYield}%
                 </div>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
@@ -235,6 +267,9 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
                       <div className="flex items-center gap-3">
                         <span className="font-bold text-sky-300">
                           {m.avgEurSqm > 0 ? `${formatEur(m.avgEurSqm)}/mq` : '—'}
+                        </span>
+                        <span className="font-bold text-teal-300">
+                          {m.avgRentSqm > 0 ? `🔑 ${formatRentSqm(m.avgRentSqm)}/m` : ''}
                         </span>
                         <span
                           className={`text-[11px] font-semibold ${

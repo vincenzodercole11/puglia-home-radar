@@ -30,6 +30,30 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
   const effectivePrice = Math.min(listing.currentPrice, minProviderPrice);
   const pricePerSqm = Math.round(effectivePrice / Math.max(listing.sqm, 1));
 
+  // Compute OMI / local market average monthly rental benchmark (€/mq/mese) for the municipality
+  const bench = MUNICIPALITY_BENCHMARKS[listing.municipality];
+  const baseZoneRentSqm = bench?.avgRentEurSqmMonth
+    ? bench.avgRentEurSqmMonth
+    : Number(Math.max(5.2, (listing.zoneBenchmarkEurSqm || 1500) * 0.0046).toFixed(1));
+  const conditionRentMultiplier =
+    listing.condition === 'nuovo_ristrutturato'
+      ? 1.08
+      : listing.condition === 'da_ristrutturare'
+      ? 0.88
+      : listing.condition === 'grezzo_rudere'
+      ? 0.75
+      : 1.0;
+  // Large properties (>135 mq) have slightly lower €/mq monthly rent elasticity than medium apartments
+  const sizeRentMultiplier = listing.sqm > 150 ? 0.86 : listing.sqm < 65 ? 1.06 : 1.0;
+  const zoneRentEurSqmMonth = baseZoneRentSqm;
+  const estimatedMonthlyRentEur = Math.round(
+    (listing.sqm * baseZoneRentSqm * conditionRentMultiplier * sizeRentMultiplier) / 5
+  ) * 5;
+  const grossLongTermYieldPct =
+    effectivePrice > 0
+      ? Number((((estimatedMonthlyRentEur * 12) / effectivePrice) * 100).toFixed(1))
+      : 0;
+
   const dropFromInitialEur = Math.max(0, listing.initialPrice - effectivePrice);
   const dropFromInitialPct =
     listing.initialPrice > 0
@@ -160,6 +184,9 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     ...listing,
     currentPrice: effectivePrice,
     pricePerSqm,
+    zoneRentEurSqmMonth,
+    estimatedMonthlyRentEur,
+    grossLongTermYieldPct,
     dropFromInitialEur,
     dropFromInitialPct,
     dropRecentEur,
@@ -343,6 +370,8 @@ export function filterAndSortListings(
           computeQuickFinancials(b).estimatedNetYieldPct -
           computeQuickFinancials(a).estimatedNetYieldPct
         );
+      case 'rent_yield_desc':
+        return b.grossLongTermYieldPct - a.grossLongTermYieldPct || b.dealScore - a.dealScore;
       case 'deal_score':
       default:
         return b.dealScore - a.dealScore;
@@ -396,6 +425,13 @@ export function inferCategoryFromText(text: string): PropertyCategory {
     return 'indipendente';
   }
   return 'appartamento';
+}
+
+export function formatRentSqm(value: number): string {
+  return `${value.toLocaleString('it-IT', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} €/mq`;
 }
 
 export function formatEur(value: number): string {

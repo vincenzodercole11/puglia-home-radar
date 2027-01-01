@@ -341,7 +341,7 @@ export const REMINDER_KINDS: Record<ReminderKind, { label: string; emoji: string
   report_periodico: { label: 'Digest Riepilogativo Puglia', emoji: '📊' },
 };
 
-// Benchmark €/mq per 44 comuni strategici su tutte le 7 Macrozone della Puglia
+// Benchmark €/mq acquisto e €/mq/mese affitto medio residenziale per i 50 comuni strategici sulle 7 Macrozone della Puglia
 export const MUNICIPALITY_BENCHMARKS: Record<
   string,
   {
@@ -351,70 +351,71 @@ export const MUNICIPALITY_BENCHMARKS: Record<
     lat: number;
     lng: number;
     avgEurSqm: number;
+    avgRentEurSqmMonth: number;
     seaKm: number;
   }
 > = {
   // 1. GARGANO & DAUNIA (FG)
-  Vieste: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.8821, lng: 16.1795, avgEurSqm: 2250, seaKm: 0.3 },
-  Peschici: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.9472, lng: 16.0138, avgEurSqm: 2300, seaKm: 0.3 },
-  Mattinata: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.7088, lng: 16.0518, avgEurSqm: 1950, seaKm: 1.5 },
-  Manfredonia: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.6295, lng: 15.9158, avgEurSqm: 1480, seaKm: 0.4 },
-  Foggia: { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.4622, lng: 15.5446, avgEurSqm: 1280, seaKm: 32.0 },
-  Lucera: { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.5082, lng: 15.3359, avgEurSqm: 980, seaKm: 48.0 },
-  "Monte Sant'Angelo": { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.7067, lng: 15.9554, avgEurSqm: 1050, seaKm: 7.0 },
+  Vieste: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.8821, lng: 16.1795, avgEurSqm: 2250, avgRentEurSqmMonth: 9.6, seaKm: 0.3 },
+  Peschici: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.9472, lng: 16.0138, avgEurSqm: 2300, avgRentEurSqmMonth: 9.8, seaKm: 0.3 },
+  Mattinata: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.7088, lng: 16.0518, avgEurSqm: 1950, avgRentEurSqmMonth: 8.6, seaKm: 1.5 },
+  Manfredonia: { macroArea: 'gargano_daunia', subZone: 'gargano_costa', province: 'FG', lat: 41.6295, lng: 15.9158, avgEurSqm: 1480, avgRentEurSqmMonth: 7.2, seaKm: 0.4 },
+  Foggia: { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.4622, lng: 15.5446, avgEurSqm: 1280, avgRentEurSqmMonth: 6.9, seaKm: 32.0 },
+  Lucera: { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.5082, lng: 15.3359, avgEurSqm: 980, avgRentEurSqmMonth: 5.5, seaKm: 48.0 },
+  "Monte Sant'Angelo": { macroArea: 'gargano_daunia', subZone: 'daunia_tavoliere', province: 'FG', lat: 41.7067, lng: 15.9554, avgEurSqm: 1050, avgRentEurSqmMonth: 5.8, seaKm: 7.0 },
 
   // 2. BAT & ALTA MURGIA (BT)
-  Trani: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.2737, lng: 16.4162, avgEurSqm: 2150, seaKm: 0.4 },
-  Barletta: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.3196, lng: 16.2819, avgEurSqm: 1780, seaKm: 0.6 },
-  Bisceglie: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.2409, lng: 16.5022, avgEurSqm: 1850, seaKm: 0.5 },
-  'Margherita di Savoia': { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.3742, lng: 16.1489, avgEurSqm: 1550, seaKm: 0.2 },
-  Andria: { macroArea: 'bat', subZone: 'bat_murgia_entroterra', province: 'BT', lat: 41.2279, lng: 16.2957, avgEurSqm: 1420, seaKm: 11.5 },
-  'Canosa di Puglia': { macroArea: 'bat', subZone: 'bat_murgia_entroterra', province: 'BT', lat: 41.2225, lng: 16.0664, avgEurSqm: 980, seaKm: 21.0 },
+  Trani: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.2737, lng: 16.4162, avgEurSqm: 2150, avgRentEurSqmMonth: 9.4, seaKm: 0.4 },
+  Barletta: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.3196, lng: 16.2819, avgEurSqm: 1780, avgRentEurSqmMonth: 8.2, seaKm: 0.6 },
+  Bisceglie: { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.2409, lng: 16.5022, avgEurSqm: 1850, avgRentEurSqmMonth: 8.4, seaKm: 0.5 },
+  'Margherita di Savoia': { macroArea: 'bat', subZone: 'bat_costa', province: 'BT', lat: 41.3742, lng: 16.1489, avgEurSqm: 1550, avgRentEurSqmMonth: 7.6, seaKm: 0.2 },
+  Andria: { macroArea: 'bat', subZone: 'bat_murgia_entroterra', province: 'BT', lat: 41.2279, lng: 16.2957, avgEurSqm: 1420, avgRentEurSqmMonth: 6.8, seaKm: 11.5 },
+  'Canosa di Puglia': { macroArea: 'bat', subZone: 'bat_murgia_entroterra', province: 'BT', lat: 41.2225, lng: 16.0664, avgEurSqm: 980, avgRentEurSqmMonth: 5.4, seaKm: 21.0 },
 
   // 3. TERRA DI BARI (BA)
-  Bari: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.1171, lng: 16.8719, avgEurSqm: 2350, seaKm: 0.8 },
-  Molfetta: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.2012, lng: 16.5983, avgEurSqm: 1820, seaKm: 0.5 },
-  Giovinazzo: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.1878, lng: 16.6725, avgEurSqm: 2050, seaKm: 0.3 },
-  'Polignano a Mare': { macroArea: 'terra_di_bari', subZone: 'bari_costa_sud', province: 'BA', lat: 40.9961, lng: 17.2189, avgEurSqm: 3150, seaKm: 0.3 },
-  Monopoli: { macroArea: 'terra_di_bari', subZone: 'bari_costa_sud', province: 'BA', lat: 40.9522, lng: 17.3021, avgEurSqm: 2550, seaKm: 0.4 },
-  Alberobello: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.784, lng: 17.2375, avgEurSqm: 2150, seaKm: 19.0 },
-  Conversano: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.9678, lng: 17.1142, avgEurSqm: 1580, seaKm: 9.0 },
-  Altamura: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.8273, lng: 16.5529, avgEurSqm: 1520, seaKm: 43.0 },
+  Bari: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.1171, lng: 16.8719, avgEurSqm: 2350, avgRentEurSqmMonth: 10.8, seaKm: 0.8 },
+  Molfetta: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.2012, lng: 16.5983, avgEurSqm: 1820, avgRentEurSqmMonth: 8.3, seaKm: 0.5 },
+  Giovinazzo: { macroArea: 'terra_di_bari', subZone: 'bari_citta_costa_nord', province: 'BA', lat: 41.1878, lng: 16.6725, avgEurSqm: 2050, avgRentEurSqmMonth: 9.1, seaKm: 0.3 },
+  'Polignano a Mare': { macroArea: 'terra_di_bari', subZone: 'bari_costa_sud', province: 'BA', lat: 40.9961, lng: 17.2189, avgEurSqm: 3150, avgRentEurSqmMonth: 12.6, seaKm: 0.3 },
+  Monopoli: { macroArea: 'terra_di_bari', subZone: 'bari_costa_sud', province: 'BA', lat: 40.9522, lng: 17.3021, avgEurSqm: 2550, avgRentEurSqmMonth: 11.2, seaKm: 0.4 },
+  Alberobello: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.784, lng: 17.2375, avgEurSqm: 2150, avgRentEurSqmMonth: 9.5, seaKm: 19.0 },
+  Conversano: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.9678, lng: 17.1142, avgEurSqm: 1580, avgRentEurSqmMonth: 7.8, seaKm: 9.0 },
+  Altamura: { macroArea: 'terra_di_bari', subZone: 'bari_murgia_trulli', province: 'BA', lat: 40.8273, lng: 16.5529, avgEurSqm: 1520, avgRentEurSqmMonth: 7.2, seaKm: 43.0 },
 
   // 4. VALLE D'ITRIA & ALTO SALENTO (BR + Martina/Locorotondo)
-  Ostuni: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.7289, lng: 17.5773, avgEurSqm: 2350, seaKm: 6.5 },
-  Cisternino: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.7423, lng: 17.4257, avgEurSqm: 2050, seaKm: 13.5 },
-  'Ceglie Messapica': { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.6468, lng: 17.5159, avgEurSqm: 1550, seaKm: 17.0 },
-  Locorotondo: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BA', lat: 40.7534, lng: 17.3282, avgEurSqm: 2000, seaKm: 16.5 },
-  'Martina Franca': { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'TA', lat: 40.7037, lng: 17.3361, avgEurSqm: 1550, seaKm: 22.0 },
-  Fasano: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.8351, lng: 17.3601, avgEurSqm: 2400, seaKm: 4.0 },
-  Carovigno: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.7069, lng: 17.6584, avgEurSqm: 1850, seaKm: 5.5 },
-  Brindisi: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.6327, lng: 17.9418, avgEurSqm: 1320, seaKm: 0.6 },
+  Ostuni: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.7289, lng: 17.5773, avgEurSqm: 2350, avgRentEurSqmMonth: 10.4, seaKm: 6.5 },
+  Cisternino: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.7423, lng: 17.4257, avgEurSqm: 2050, avgRentEurSqmMonth: 9.2, seaKm: 13.5 },
+  'Ceglie Messapica': { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BR', lat: 40.6468, lng: 17.5159, avgEurSqm: 1550, avgRentEurSqmMonth: 7.4, seaKm: 17.0 },
+  Locorotondo: { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'BA', lat: 40.7534, lng: 17.3282, avgEurSqm: 2000, avgRentEurSqmMonth: 9.0, seaKm: 16.5 },
+  'Martina Franca': { macroArea: 'valle_ditria_brindisi', subZone: 'valle_ditria', province: 'TA', lat: 40.7037, lng: 17.3361, avgEurSqm: 1550, avgRentEurSqmMonth: 7.5, seaKm: 22.0 },
+  Fasano: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.8351, lng: 17.3601, avgEurSqm: 2400, avgRentEurSqmMonth: 10.5, seaKm: 4.0 },
+  Carovigno: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.7069, lng: 17.6584, avgEurSqm: 1850, avgRentEurSqmMonth: 8.5, seaKm: 5.5 },
+  Brindisi: { macroArea: 'valle_ditria_brindisi', subZone: 'alto_salento_brindisi', province: 'BR', lat: 40.6327, lng: 17.9418, avgEurSqm: 1320, avgRentEurSqmMonth: 7.1, seaKm: 0.6 },
 
   // 5. TARANTO & ARCO IONICO (TA)
-  Taranto: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.4644, lng: 17.247, avgEurSqm: 1150, seaKm: 0.5 },
-  Manduria: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.4028, lng: 17.6331, avgEurSqm: 1280, seaKm: 8.5 },
-  Maruggio: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.3228, lng: 17.5714, avgEurSqm: 1780, seaKm: 1.8 },
-  Pulsano: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.3845, lng: 17.3556, avgEurSqm: 1350, seaKm: 2.0 },
-  Castellaneta: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.6288, lng: 16.9389, avgEurSqm: 1320, seaKm: 16.0 },
-  Massafra: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.5886, lng: 17.1147, avgEurSqm: 1120, seaKm: 9.5 },
+  Taranto: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.4644, lng: 17.247, avgEurSqm: 1150, avgRentEurSqmMonth: 6.6, seaKm: 0.5 },
+  Manduria: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.4028, lng: 17.6331, avgEurSqm: 1280, avgRentEurSqmMonth: 6.5, seaKm: 8.5 },
+  Maruggio: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.3228, lng: 17.5714, avgEurSqm: 1780, avgRentEurSqmMonth: 8.6, seaKm: 1.8 },
+  Pulsano: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_dune_est', province: 'TA', lat: 40.3845, lng: 17.3556, avgEurSqm: 1350, avgRentEurSqmMonth: 7.2, seaKm: 2.0 },
+  Castellaneta: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.6288, lng: 16.9389, avgEurSqm: 1320, avgRentEurSqmMonth: 6.7, seaKm: 16.0 },
+  Massafra: { macroArea: 'taranto_arco_ionico', subZone: 'taranto_citta_gravine', province: 'TA', lat: 40.5886, lng: 17.1147, avgEurSqm: 1120, avgRentEurSqmMonth: 6.1, seaKm: 9.5 },
 
   // 6. LECCE BAROCCA & SALENTO ADRIATICO (LE)
-  Lecce: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.3515, lng: 18.175, avgEurSqm: 1750, seaKm: 11.0 },
-  Galatina: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.1738, lng: 18.1694, avgEurSqm: 1080, seaKm: 17.0 },
-  Maglie: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.1194, lng: 18.2991, avgEurSqm: 1120, seaKm: 13.5 },
-  Melendugno: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.2747, lng: 18.4044, avgEurSqm: 2050, seaKm: 1.2 },
-  Otranto: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.1439, lng: 18.4912, avgEurSqm: 2650, seaKm: 0.4 },
-  'Santa Cesarea Terme': { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.036, lng: 18.4589, avgEurSqm: 2300, seaKm: 0.3 },
-  Castro: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.0067, lng: 18.4239, avgEurSqm: 2480, seaKm: 0.3 },
+  Lecce: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.3515, lng: 18.175, avgEurSqm: 1750, avgRentEurSqmMonth: 9.2, seaKm: 11.0 },
+  Galatina: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.1738, lng: 18.1694, avgEurSqm: 1080, avgRentEurSqmMonth: 6.2, seaKm: 17.0 },
+  Maglie: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_lecce_barocco', province: 'LE', lat: 40.1194, lng: 18.2991, avgEurSqm: 1120, avgRentEurSqmMonth: 6.4, seaKm: 13.5 },
+  Melendugno: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.2747, lng: 18.4044, avgEurSqm: 2050, avgRentEurSqmMonth: 9.1, seaKm: 1.2 },
+  Otranto: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.1439, lng: 18.4912, avgEurSqm: 2650, avgRentEurSqmMonth: 10.8, seaKm: 0.4 },
+  'Santa Cesarea Terme': { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.036, lng: 18.4589, avgEurSqm: 2300, avgRentEurSqmMonth: 9.7, seaKm: 0.3 },
+  Castro: { macroArea: 'salento_adriatico_lecce', subZone: 'salento_adriatico', province: 'LE', lat: 40.0067, lng: 18.4239, avgEurSqm: 2480, avgRentEurSqmMonth: 10.3, seaKm: 0.3 },
 
   // 7. SALENTO IONICO & CAPO DI LEUCA (LE)
-  'Porto Cesareo': { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.2633, lng: 17.8924, avgEurSqm: 2300, seaKm: 0.3 },
-  Nardò: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.1797, lng: 18.0315, avgEurSqm: 1620, seaKm: 5.0 },
-  Gallipoli: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.0559, lng: 17.9926, avgEurSqm: 2250, seaKm: 0.3 },
-  Ugento: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 39.9272, lng: 18.1614, avgEurSqm: 1750, seaKm: 4.5 },
-  Salve: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.8391, lng: 18.2568, avgEurSqm: 2100, seaKm: 1.5 },
-  'Castrignano del Capo': { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.8051, lng: 18.3585, avgEurSqm: 2150, seaKm: 1.0 },
-  Tricase: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.9306, lng: 18.3553, avgEurSqm: 1450, seaKm: 2.5 },
-  Specchia: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.9389, lng: 18.2983, avgEurSqm: 1120, seaKm: 11.0 },
+  'Porto Cesareo': { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.2633, lng: 17.8924, avgEurSqm: 2300, avgRentEurSqmMonth: 9.9, seaKm: 0.3 },
+  Nardò: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.1797, lng: 18.0315, avgEurSqm: 1620, avgRentEurSqmMonth: 7.6, seaKm: 5.0 },
+  Gallipoli: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 40.0559, lng: 17.9926, avgEurSqm: 2250, avgRentEurSqmMonth: 9.8, seaKm: 0.3 },
+  Ugento: { macroArea: 'salento_ionico_leuca', subZone: 'salento_ionico', province: 'LE', lat: 39.9272, lng: 18.1614, avgEurSqm: 1750, avgRentEurSqmMonth: 7.8, seaKm: 4.5 },
+  Salve: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.8391, lng: 18.2568, avgEurSqm: 2100, avgRentEurSqmMonth: 9.0, seaKm: 1.5 },
+  'Castrignano del Capo': { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.8051, lng: 18.3585, avgEurSqm: 2150, avgRentEurSqmMonth: 9.1, seaKm: 1.0 },
+  Tricase: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.9306, lng: 18.3553, avgEurSqm: 1450, avgRentEurSqmMonth: 6.9, seaKm: 2.5 },
+  Specchia: { macroArea: 'salento_ionico_leuca', subZone: 'capo_di_leuca', province: 'LE', lat: 39.9389, lng: 18.2983, avgEurSqm: 1120, avgRentEurSqmMonth: 5.9, seaKm: 11.0 },
 };
