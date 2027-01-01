@@ -260,22 +260,26 @@ export interface SupabaseRuntimeConfig {
   anonKey: string;
 }
 
+const DEFAULT_SUPABASE_URL = 'https://snnivmxqcwdchwrsvxtr.supabase.co';
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jiqQPgUXU32NVse7u39VRg_EQvipY4m';
+
 export function getSupabaseConfig(): SupabaseRuntimeConfig | null {
-  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const envUrl = metaEnv?.VITE_SUPABASE_URL?.trim();
-  const envKey = metaEnv?.VITE_SUPABASE_ANON_KEY?.trim();
-  if (envUrl && envKey) {
-    return { url: envUrl, anonKey: envKey };
-  }
   try {
     const raw = localStorage.getItem(SUPABASE_RUNTIME_CFG_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SupabaseRuntimeConfig;
-    if (parsed?.url?.startsWith('https://') && parsed?.anonKey?.length > 20) {
-      return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim() };
+    if (raw) {
+      const parsed = JSON.parse(raw) as SupabaseRuntimeConfig;
+      if (parsed?.url?.startsWith('https://') && parsed?.anonKey?.length > 20) {
+        return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim() };
+      }
     }
   } catch {
     // ignore
+  }
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const envUrl = metaEnv?.VITE_SUPABASE_URL?.trim() || DEFAULT_SUPABASE_URL;
+  const envKey = metaEnv?.VITE_SUPABASE_ANON_KEY?.trim() || DEFAULT_SUPABASE_PUBLISHABLE_KEY;
+  if (envUrl && envKey) {
+    return { url: envUrl, anonKey: envKey };
   }
   return null;
 }

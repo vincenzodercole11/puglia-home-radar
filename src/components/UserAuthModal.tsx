@@ -508,11 +508,20 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
 
           {tab === 'cloud' && (
             <div className="space-y-4">
-              {!isConfiguredCloud && (
+              {isConfiguredCloud ? (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-[11px] text-emerald-200">
+                  <span>
+                    ✅ <strong>Supabase Cloud Attivo</strong> (<code>snnivmxqcwdchwrsvxtr</code> · EU Frankfurt · RLS ON)
+                  </span>
+                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    LIVE
+                  </span>
+                </div>
+              ) : (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-amber-200">
                   <div className="font-bold">⚡ Cloud Supabase non ancora collegato</div>
                   <p className="mt-1 text-[11px] text-amber-100/80">
-                    I profili locali nella tab <strong>Profili & Ruoli</strong> funzionano già subito! Per sincronizzare login, preferiti e notifiche tra Telefono APK, iPhone PWA e PC, incolla URL e Anon Key del tuo progetto gratuito Supabase nella tab{' '}
+                    Incolla URL e Publishable Key nella tab{' '}
                     <button
                       type="button"
                       onClick={() => setTab('setup')}
