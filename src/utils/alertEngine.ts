@@ -167,6 +167,7 @@ export function filterAndSortListings(
     if (filters.onlyFavorites && !favorites.has(item.id)) return false;
     if (filters.onlyWithAlerts && item.alerts.length === 0) return false;
     if (filters.macroArea !== 'all' && item.macroArea !== filters.macroArea) return false;
+    if (filters.provinces.length > 0 && !filters.provinces.includes(item.province)) return false;
     if (filters.subZone !== 'all' && item.subZone !== filters.subZone) return false;
     if (filters.municipality && item.municipality !== filters.municipality) return false;
 
@@ -279,7 +280,12 @@ export function inferMunicipalityFromText(text: string): string {
   if (lower.includes('pescoluse')) return 'Salve';
   if (lower.includes('san-foca') || lower.includes('torre-dell-orso')) return 'Melendugno';
   if (lower.includes('torre-lapillo')) return 'Porto Cesareo';
-  return 'Trani';
+  if (lower.includes('torre-san-giovanni')) return 'Ugento';
+  if (lower.includes('savelletri') || lower.includes('torre-canne')) return 'Fasano';
+  if (lower.includes('campomarino')) return 'Maruggio';
+  if (lower.includes('bevagna')) return 'Manduria';
+  if (lower.includes('polignano')) return 'Polignano a Mare';
+  return 'Bari';
 }
 
 export function inferCategoryFromText(text: string): PropertyCategory {

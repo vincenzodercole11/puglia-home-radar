@@ -22,6 +22,7 @@ import { PugliaMap } from './components/PugliaMap';
 import { TelegramCenterModal } from './components/TelegramCenterModal';
 import {
   ALERT_TAXONOMY,
+  MAP_PRESETS,
   MUNICIPALITY_BENCHMARKS,
   PROPERTY_CATEGORIES,
   PROVIDERS,
@@ -55,6 +56,7 @@ import {
 const INITIAL_FILTERS: FilterState = {
   search: '',
   macroArea: 'all',
+  provinces: [],
   subZone: 'all',
   municipality: '',
   providers: [],
@@ -124,7 +126,7 @@ export function App() {
         : [
             {
               id: 'rule-bat-1',
-              name: 'BAT Costa (Trani/Barletta/Bisceglie) · Ribassi o < 2.100 €/mq',
+              name: 'BAT & Murgia · Ribassi o < 2.100 €/mq',
               macroArea: 'bat',
               municipality: '',
               maxPrice: 260000,
@@ -135,11 +137,21 @@ export function App() {
             },
             {
               id: 'rule-salento-2',
-              name: 'Salento Mare & Borghi · Ribassi ≥ 8% entro 230k',
-              macroArea: 'salento',
+              name: 'Salento Ionico & Leuca · Occasioni entro 230k',
+              macroArea: 'salento_ionico_leuca',
               municipality: '',
               maxPrice: 230000,
               minDropPct: 8,
+              categories: [],
+              notifyTelegram: true,
+              active: true,
+            },
+            {
+              id: 'rule-itria-3',
+              name: 'Valle d’Itria & Gargano · Trulli/Ville sotto media €/mq',
+              macroArea: 'valle_ditria_brindisi',
+              municipality: '',
+              maxPrice: 290000,
               categories: [],
               notifyTelegram: true,
               active: true,
@@ -348,19 +360,32 @@ export function App() {
     return () => clearInterval(timer);
   }, [reminders, telegramCfg, enrichedListings]);
 
-  // KPI metrics
+  // KPI metrics across all 7 Puglia Macrozones
   const kpis = useMemo(() => {
-    const bat = filteredListings.filter((l) => l.macroArea === 'bat').length;
-    const salento = filteredListings.filter((l) => l.macroArea === 'salento').length;
+    const north = filteredListings.filter(
+      (l) => l.macroArea === 'gargano_daunia' || l.macroArea === 'bat'
+    ).length;
+    const center = filteredListings.filter(
+      (l) => l.macroArea === 'terra_di_bari' || l.macroArea === 'valle_ditria_brindisi'
+    ).length;
+    const south = filteredListings.filter(
+      (l) =>
+        l.macroArea === 'taranto_arco_ionico' ||
+        l.macroArea === 'salento_adriatico_lecce' ||
+        l.macroArea === 'salento_ionico_leuca'
+    ).length;
+    const belowAvgCount = filteredListings.filter((l) => l.vsZoneAvgPct <= -18).length;
     const withDrop = filteredListings.filter((l) => l.dropFromInitialPct > 0);
-    const avgDrop =
-      withDrop.length > 0
-        ? (
-            withDrop.reduce((acc, x) => acc + x.dropFromInitialPct, 0) / withDrop.length
-          ).toFixed(1)
-        : '0';
     const arbitrageCount = filteredListings.filter((l) => l.providerSpreadEur >= 4000).length;
-    return { bat, salento, dropsCount: withDrop.length, avgDrop, arbitrageCount };
+    return {
+      total: filteredListings.length,
+      north,
+      center,
+      south,
+      belowAvgCount,
+      dropsCount: withDrop.length,
+      arbitrageCount,
+    };
   }, [filteredListings]);
 
   const toggleFavorite = (id: string) => {
@@ -436,12 +461,8 @@ export function App() {
   };
 
   const handleSaveFilterAsRule = () => {
-    const areaLabel =
-      filters.macroArea === 'bat'
-        ? 'BAT'
-        : filters.macroArea === 'salento'
-        ? 'Salento'
-        : 'Puglia';
+    const presetMeta = MAP_PRESETS.find((p) => p.id === filters.macroArea);
+    const areaLabel = presetMeta ? presetMeta.shortLabel : 'Puglia';
     const parts = [areaLabel];
     if (filters.municipality) parts.push(filters.municipality);
     if (filters.maxPrice) parts.push(`≤ ${formatEur(Number(filters.maxPrice))}`);
@@ -555,50 +576,50 @@ export function App() {
               <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
                 Puglia Home Radar
               </h1>
-              <span className="hidden rounded-full border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 md:inline">
-                Focus BAT & Salento
+              <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
+                7 Macrozone · FG · BT · BA · BR · TA · LE
               </span>
             </div>
             <p className="hidden text-[11px] text-slate-400 sm:block">
-              Multi-Provider Monitor · Ribassi Prezzo, Arbitraggio Portali & Alert Telegram
+              Monitor Regionale Multi-Provider · Dal Gargano al Capo di Leuca + Alert Telegram
             </p>
           </div>
         </div>
 
-        {/* Live KPI Strip */}
+        {/* Live Regional KPI Strip */}
         <div className="hidden xl:flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-1.5 text-xs">
-          <button
-            onClick={() => setFilters({ ...filters, macroArea: filters.macroArea === 'bat' ? 'all' : 'bat' })}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-slate-800"
-          >
-            <span className="h-2 w-2 rounded-full bg-sky-400"></span>
-            <span className="text-slate-400">BAT:</span>
-            <strong className="text-white">{kpis.bat}</strong>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-teal-400"></span>
+            <span className="text-slate-400">Nord (FG/BAT):</span>
+            <strong className="text-white">{kpis.north}</strong>
+          </div>
           <span className="text-slate-700">|</span>
-          <button
-            onClick={() =>
-              setFilters({ ...filters, macroArea: filters.macroArea === 'salento' ? 'all' : 'salento' })
-            }
-            className="flex items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-slate-800"
-          >
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-indigo-400"></span>
+            <span className="text-slate-400">Centro (BA/Itria):</span>
+            <strong className="text-white">{kpis.center}</strong>
+          </div>
+          <span className="text-slate-700">|</span>
+          <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-400"></span>
-            <span className="text-slate-400">Salento:</span>
-            <strong className="text-white">{kpis.salento}</strong>
-          </button>
+            <span className="text-slate-400">Sud (TA/Salento):</span>
+            <strong className="text-white">{kpis.south}</strong>
+          </div>
           <span className="text-slate-700">|</span>
-          <div className="flex items-center gap-1 text-rose-300">
+          <div className="flex items-center gap-1 text-emerald-300">
             <TrendingDown className="h-3.5 w-3.5" />
-            <span>Ribassi:</span>
-            <strong>{kpis.dropsCount}</strong>
-            <span className="text-slate-400">(media -{kpis.avgDrop}%)</span>
+            <span>Sotto €/mq:</span>
+            <strong>{kpis.belowAvgCount}</strong>
           </div>
-          <span className="text-slate-700">|</span>
-          <div className="flex items-center gap-1 text-violet-300">
-            <Building2 className="h-3.5 w-3.5" />
-            <span>Arbitraggi:</span>
-            <strong>{kpis.arbitrageCount}</strong>
-          </div>
+          {kpis.dropsCount > 0 && (
+            <>
+              <span className="text-slate-700">|</span>
+              <div className="flex items-center gap-1 text-rose-300">
+                <span>Ribassi:</span>
+                <strong>{kpis.dropsCount}</strong>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Actions */}
@@ -833,11 +854,8 @@ export function App() {
                           <div className="flex flex-wrap items-center gap-1">
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                                item.macroArea === 'bat'
-                                  ? 'bg-sky-500/20 text-sky-300'
-                                  : item.macroArea === 'salento'
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-emerald-500/20 text-emerald-300'
+                                MAP_PRESETS.find((p) => p.id === item.macroArea)?.badgeColor ||
+                                'bg-sky-500/20 text-sky-300'
                               }`}
                             >
                               {item.municipality} ({item.province})

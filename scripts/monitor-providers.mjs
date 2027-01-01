@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Puglia Home Radar — Real Multi-Provider Harvester, Price-Drop Tracker & Telegram Reminder Worker
+ * Puglia Home Radar — Regional Multi-Provider Harvester (All 7 Puglia Macrozones)
  *
- * Pulls REAL live property ads with verified direct links from:
- *  - Casa.it (structured SSR state, exact GPS lat/lon, auctions, labels, images)
- *  - Subito.it (structured __NEXT_DATA__, apartments + villas/houses, images, private & agency ads)
- * across BAT (Trani, Barletta, Bisceglie, Andria, Margherita di Savoia, Canosa di Puglia)
- * and Salento (Lecce, Otranto, Gallipoli, Nardò, Porto Cesareo, Castro, Melendugno, Salve, Specchia, Castrignano del Capo)
- * plus Ostuni & Monopoli benchmarks.
- *
- * Tracks historical price changes across runs in `public/data/listings.json` and sends Telegram alerts & reminders.
+ * Pulls REAL live property ads with verified direct links & photos from Casa.it + Subito.it
+ * across all 6 Puglia provinces (FG, BT, BA, BR, TA, LE) organized into 7 Macrozone:
+ *  1. Gargano, Daunia & Tavoliere (FG)
+ *  2. Costa Imperiale BAT & Alta Murgia (BT)
+ *  3. Terra di Bari, Costa Sud & Murgia dei Trulli (BA)
+ *  4. Valle d'Itria & Alto Salento (BR / BA / TA)
+ *  5. Taranto, Gravine & Dune Ioniche (TA)
+ *  6. Lecce Barocca & Salento Adriatico (LE)
+ *  7. Salento Ionico & Capo di Leuca (LE)
  */
 
 import fs from 'node:fs/promises';
@@ -27,263 +28,116 @@ const SEND_DIGEST = process.env.SEND_DIGEST === 'true' || process.argv.includes(
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
 
-// Target Puglia Municipalities (Focus BAT & Salento)
+const PROV_SUBITO_SLUG = {
+  FG: 'foggia',
+  BT: 'barletta-andria-trani',
+  BA: 'bari',
+  BR: 'brindisi',
+  TA: 'taranto',
+  LE: 'lecce',
+};
+
+function townSpec(
+  municipality,
+  macroArea,
+  subZone,
+  province,
+  lat,
+  lng,
+  seaKm,
+  avgEurSqm,
+  casaSlug,
+  subitoSlug,
+  includeVillas = true
+) {
+  const pSlug = PROV_SUBITO_SLUG[province];
+  const subitoUrls = subitoSlug
+    ? [
+        `https://www.subito.it/annunci-puglia/vendita/appartamenti/${pSlug}/${subitoSlug}/`,
+        ...(includeVillas
+          ? [`https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/${pSlug}/${subitoSlug}/`]
+          : []),
+      ]
+    : [];
+  return {
+    municipality,
+    macroArea,
+    subZone,
+    province,
+    lat,
+    lng,
+    seaKm,
+    avgEurSqm,
+    casaUrl: `https://www.casa.it/vendita/residenziale/${casaSlug}/`,
+    subitoUrls,
+  };
+}
+
+// 45 Strategic Municipalities spanning ALL 7 Macrozone of Puglia
 const TARGET_TOWNS = [
-  // BAT
-  {
-    municipality: 'Trani',
-    macroArea: 'bat',
-    subZone: 'bat_costa',
-    province: 'BT',
-    lat: 41.2737,
-    lng: 16.4162,
-    seaKm: 0.4,
-    avgEurSqm: 2150,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/trani/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/trani/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/barletta-andria-trani/trani/',
-    ],
-  },
-  {
-    municipality: 'Barletta',
-    macroArea: 'bat',
-    subZone: 'bat_costa',
-    province: 'BT',
-    lat: 41.3196,
-    lng: 16.2819,
-    seaKm: 0.6,
-    avgEurSqm: 1780,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/barletta/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/barletta/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/barletta-andria-trani/barletta/',
-    ],
-  },
-  {
-    municipality: 'Bisceglie',
-    macroArea: 'bat',
-    subZone: 'bat_costa',
-    province: 'BT',
-    lat: 41.2409,
-    lng: 16.5022,
-    seaKm: 0.5,
-    avgEurSqm: 1850,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/bisceglie/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/bisceglie/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/barletta-andria-trani/bisceglie/',
-    ],
-  },
-  {
-    municipality: 'Andria',
-    macroArea: 'bat',
-    subZone: 'bat_murgia_entroterra',
-    province: 'BT',
-    lat: 41.2279,
-    lng: 16.2957,
-    seaKm: 11.5,
-    avgEurSqm: 1420,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/andria/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/andria/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/barletta-andria-trani/andria/',
-    ],
-  },
-  {
-    municipality: 'Margherita di Savoia',
-    macroArea: 'bat',
-    subZone: 'bat_costa',
-    province: 'BT',
-    lat: 41.3742,
-    lng: 16.1489,
-    seaKm: 0.2,
-    avgEurSqm: 1550,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/margherita-di-savoia/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/margherita-di-savoia/',
-    ],
-  },
-  {
-    municipality: 'Canosa di Puglia',
-    macroArea: 'bat',
-    subZone: 'bat_murgia_entroterra',
-    province: 'BT',
-    lat: 41.2225,
-    lng: 16.0664,
-    seaKm: 21.0,
-    avgEurSqm: 980,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/canosa-di-puglia/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/canosa-di-puglia/',
-    ],
-  },
+  // 1. GARGANO, DAUNIA & TAVOLIERE (FG)
+  townSpec('Vieste', 'gargano_daunia', 'gargano_costa', 'FG', 41.8821, 16.1795, 0.3, 2250, 'vieste', 'vieste'),
+  townSpec('Peschici', 'gargano_daunia', 'gargano_costa', 'FG', 41.9472, 16.0138, 0.3, 2300, 'peschici', 'peschici', false),
+  townSpec('Mattinata', 'gargano_daunia', 'gargano_costa', 'FG', 41.7088, 16.0518, 1.5, 1950, 'mattinata', 'mattinata', false),
+  townSpec('Manfredonia', 'gargano_daunia', 'gargano_costa', 'FG', 41.6295, 15.9158, 0.4, 1480, 'manfredonia', 'manfredonia'),
+  townSpec('Foggia', 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.4622, 15.5446, 32.0, 1280, 'foggia', 'foggia', false),
+  townSpec('Lucera', 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.5082, 15.3359, 48.0, 980, 'lucera', 'lucera', false),
+  townSpec("Monte Sant'Angelo", 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.7067, 15.9554, 7.0, 1050, 'monte-sant-angelo', null, false),
 
-  // SALENTO
-  {
-    municipality: 'Lecce',
-    macroArea: 'salento',
-    subZone: 'salento_lecce_barocco',
-    province: 'LE',
-    lat: 40.3515,
-    lng: 18.175,
-    seaKm: 11.0,
-    avgEurSqm: 1750,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/lecce/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/lecce/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/lecce/lecce/',
-    ],
-  },
-  {
-    municipality: 'Otranto',
-    macroArea: 'salento',
-    subZone: 'salento_adriatico',
-    province: 'LE',
-    lat: 40.1439,
-    lng: 18.4912,
-    seaKm: 0.4,
-    avgEurSqm: 2650,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/otranto/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/otranto/',
-    ],
-  },
-  {
-    municipality: 'Gallipoli',
-    macroArea: 'salento',
-    subZone: 'salento_ionico',
-    province: 'LE',
-    lat: 40.0559,
-    lng: 17.9926,
-    seaKm: 0.35,
-    avgEurSqm: 2250,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/gallipoli/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/gallipoli/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/lecce/gallipoli/',
-    ],
-  },
-  {
-    municipality: 'Nardò',
-    macroArea: 'salento',
-    subZone: 'salento_ionico',
-    province: 'LE',
-    lat: 40.1797,
-    lng: 18.0315,
-    seaKm: 4.5,
-    avgEurSqm: 1620,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/nardo/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/nardo/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/lecce/nardo/',
-    ],
-  },
-  {
-    municipality: 'Porto Cesareo',
-    macroArea: 'salento',
-    subZone: 'salento_ionico',
-    province: 'LE',
-    lat: 40.2633,
-    lng: 17.8924,
-    seaKm: 0.35,
-    avgEurSqm: 2300,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/porto-cesareo/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/porto-cesareo/',
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/lecce/porto-cesareo/',
-    ],
-  },
-  {
-    municipality: 'Melendugno',
-    macroArea: 'salento',
-    subZone: 'salento_adriatico',
-    province: 'LE',
-    lat: 40.2747,
-    lng: 18.4044,
-    seaKm: 1.2,
-    avgEurSqm: 2050,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/melendugno/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/melendugno/',
-    ],
-  },
-  {
-    municipality: 'Castro',
-    macroArea: 'salento',
-    subZone: 'salento_adriatico',
-    province: 'LE',
-    lat: 40.0067,
-    lng: 18.4239,
-    seaKm: 0.35,
-    avgEurSqm: 2480,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/castro-le/',
-    subitoUrls: [],
-  },
-  {
-    municipality: 'Salve',
-    macroArea: 'salento',
-    subZone: 'salento_ionico',
-    province: 'LE',
-    lat: 39.8391,
-    lng: 18.2568,
-    seaKm: 1.5,
-    avgEurSqm: 2100,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/salve/',
-    subitoUrls: [
-      'https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/lecce/salve/',
-    ],
-  },
-  {
-    municipality: 'Specchia',
-    macroArea: 'salento',
-    subZone: 'salento_entroterra',
-    province: 'LE',
-    lat: 39.9389,
-    lng: 18.2983,
-    seaKm: 11.0,
-    avgEurSqm: 1120,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/specchia/',
-    subitoUrls: [],
-  },
-  {
-    municipality: 'Castrignano del Capo',
-    macroArea: 'salento',
-    subZone: 'salento_adriatico',
-    province: 'LE',
-    lat: 39.8051,
-    lng: 18.3585,
-    seaKm: 1.0,
-    avgEurSqm: 2150,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/castrignano-del-capo/',
-    subitoUrls: [],
-  },
+  // 2. COSTA IMPERIALE BAT & ALTA MURGIA (BT)
+  townSpec('Trani', 'bat', 'bat_costa', 'BT', 41.2737, 16.4162, 0.4, 2150, 'trani', 'trani'),
+  townSpec('Barletta', 'bat', 'bat_costa', 'BT', 41.3196, 16.2819, 0.6, 1780, 'barletta', 'barletta'),
+  townSpec('Bisceglie', 'bat', 'bat_costa', 'BT', 41.2409, 16.5022, 0.5, 1850, 'bisceglie', 'bisceglie'),
+  townSpec('Margherita di Savoia', 'bat', 'bat_costa', 'BT', 41.3742, 16.1489, 0.2, 1550, 'margherita-di-savoia', 'margherita-di-savoia', false),
+  townSpec('Andria', 'bat', 'bat_murgia_entroterra', 'BT', 41.2279, 16.2957, 11.5, 1420, 'andria', 'andria'),
+  townSpec('Canosa di Puglia', 'bat', 'bat_murgia_entroterra', 'BT', 41.2225, 16.0664, 21.0, 980, 'canosa-di-puglia', 'canosa-di-puglia', false),
 
-  // BENCHMARK PUGLIA
-  {
-    municipality: 'Ostuni',
-    macroArea: 'brindisi_alto_salento',
-    subZone: 'altre_puglia',
-    province: 'BR',
-    lat: 40.7289,
-    lng: 17.5773,
-    seaKm: 6.5,
-    avgEurSqm: 2350,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/ostuni/',
-    subitoUrls: [],
-  },
-  {
-    municipality: 'Monopoli',
-    macroArea: 'bari_itria',
-    subZone: 'altre_puglia',
-    province: 'BA',
-    lat: 40.9522,
-    lng: 17.3021,
-    seaKm: 0.5,
-    avgEurSqm: 2550,
-    casaUrl: 'https://www.casa.it/vendita/residenziale/monopoli/',
-    subitoUrls: [],
-  },
+  // 3. TERRA DI BARI, COSTA SUD & MURGIA DEI TRULLI (BA)
+  townSpec('Bari', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.1171, 16.8719, 0.8, 2350, 'bari', 'bari'),
+  townSpec('Giovinazzo', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.1878, 16.6725, 0.3, 2050, 'giovinazzo', 'giovinazzo', false),
+  townSpec('Molfetta', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.2012, 16.5983, 0.5, 1820, 'molfetta', 'molfetta', false),
+  townSpec('Polignano a Mare', 'terra_di_bari', 'bari_costa_sud', 'BA', 40.9961, 17.2189, 0.3, 3150, 'polignano-a-mare', 'polignano-a-mare'),
+  townSpec('Monopoli', 'terra_di_bari', 'bari_costa_sud', 'BA', 40.9522, 17.3021, 0.4, 2550, 'monopoli', 'monopoli'),
+  townSpec('Alberobello', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.784, 17.2375, 19.0, 2150, 'alberobello', 'alberobello', true),
+  townSpec('Conversano', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.9678, 17.1142, 9.0, 1580, 'conversano', 'conversano', false),
+  townSpec('Altamura', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.8273, 16.5529, 43.0, 1520, 'altamura', 'altamura', false),
+
+  // 4. VALLE D'ITRIA & ALTO SALENTO (BR + Locorotondo/Martina)
+  townSpec('Ostuni', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.7289, 17.5773, 6.5, 2350, 'ostuni', 'ostuni'),
+  townSpec('Cisternino', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.7423, 17.4257, 13.5, 2050, 'cisternino', 'cisternino', true),
+  townSpec('Ceglie Messapica', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.6468, 17.5159, 17.0, 1550, 'ceglie-messapica', 'ceglie-messapica', true),
+  townSpec('Locorotondo', 'valle_ditria_brindisi', 'valle_ditria', 'BA', 40.7534, 17.3282, 16.5, 2000, 'locorotondo', 'locorotondo', false),
+  townSpec('Martina Franca', 'valle_ditria_brindisi', 'valle_ditria', 'TA', 40.7037, 17.3361, 22.0, 1550, 'martina-franca', 'martina-franca', true),
+  townSpec('Fasano', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.8351, 17.3601, 4.0, 2400, 'fasano', 'fasano'),
+  townSpec('Carovigno', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.7069, 17.6584, 5.5, 1850, 'carovigno', 'carovigno'),
+  townSpec('Brindisi', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.6327, 17.9418, 0.6, 1320, 'brindisi', 'brindisi', false),
+
+  // 5. TARANTO, GRAVINE & DUNE IONICHE (TA)
+  townSpec('Taranto', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.4644, 17.247, 0.5, 1150, 'taranto', 'taranto'),
+  townSpec('Manduria', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.4028, 17.6331, 8.5, 1280, 'manduria', 'manduria'),
+  townSpec('Maruggio', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.3228, 17.5714, 1.8, 1780, 'maruggio', 'maruggio'),
+  townSpec('Pulsano', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.3845, 17.3556, 2.0, 1350, 'pulsano', 'pulsano', true),
+  townSpec('Castellaneta', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.6288, 16.9389, 16.0, 1320, 'castellaneta', 'castellaneta', false),
+  townSpec('Massafra', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.5886, 17.1147, 9.5, 1120, 'massafra', 'massafra', false),
+
+  // 6. LECCE BAROCCA & SALENTO ADRIATICO (LE)
+  townSpec('Lecce', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.3515, 18.175, 11.0, 1750, 'lecce', 'lecce'),
+  townSpec('Galatina', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.1738, 18.1694, 17.0, 1080, 'galatina', 'galatina', false),
+  townSpec('Maglie', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.1194, 18.2991, 13.5, 1120, 'maglie', 'maglie', false),
+  townSpec('Melendugno', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.2747, 18.4044, 1.2, 2050, 'melendugno', 'melendugno'),
+  townSpec('Otranto', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.1439, 18.4912, 0.4, 2650, 'otranto', 'otranto', false),
+  townSpec('Santa Cesarea Terme', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.036, 18.4589, 0.3, 2300, 'santa-cesarea-terme', null, false),
+  townSpec('Castro', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.0067, 18.4239, 0.35, 2480, 'castro-le', null, false),
+
+  // 7. SALENTO IONICO & CAPO DI LEUCA (LE)
+  townSpec('Porto Cesareo', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.2633, 17.8924, 0.35, 2300, 'porto-cesareo', 'porto-cesareo'),
+  townSpec('Nardò', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.1797, 18.0315, 4.5, 1620, 'nardo', 'nardo'),
+  townSpec('Gallipoli', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.0559, 17.9926, 0.35, 2250, 'gallipoli', 'gallipoli'),
+  townSpec('Ugento', 'salento_ionico_leuca', 'salento_ionico', 'LE', 39.9272, 18.1614, 4.5, 1750, 'ugento', 'ugento'),
+  townSpec('Salve', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.8391, 18.2568, 1.5, 2100, 'salve', 'salve'),
+  townSpec('Castrignano del Capo', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.8051, 18.3585, 1.0, 2150, 'castrignano-del-capo', null, false),
+  townSpec('Tricase', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.9306, 18.3553, 2.5, 1450, 'tricase', 'tricase', false),
+  townSpec('Specchia', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.9389, 18.2983, 11.0, 1120, 'specchia', null, false),
 ];
 
 function formatEur(n) {
@@ -339,7 +193,7 @@ function extractFeatures(title, desc, seaKm) {
   if (/terrazz|veranda|lastrico|area solare|balcon/.test(t)) feats.push('terrazzo');
   if (/giardin|uliveto|terreno|corte|cortile|ettar/.test(t)) feats.push('giardino_terreno');
   if (/box|garage|posto auto|parcheggio/.test(t)) feats.push('box_posto_auto');
-  if (/volte|pietra|tufo|stella|carparo|botte/.test(t)) feats.push('volte_pietra');
+  if (/volte|pietra|tufo|stella|carparo|botte|trull/.test(t)) feats.push('volte_pietra');
   if (/ascensor/.test(t)) feats.push('ascensore');
   if (/piscina/.test(t)) feats.push('piscina_possibile');
   if (/frazionabil|due ingressi|doppia unit|b&b|affittacamere/.test(t)) feats.push('frazionabile');
@@ -348,7 +202,7 @@ function extractFeatures(title, desc, seaKm) {
 
 function inferStrategies(category, seaKm, feats) {
   const s = new Set();
-  if (seaKm <= 3 || category === 'villa' || category === 'tipico_pugliese') s.add('casa_vacanze');
+  if (seaKm <= 4 || category === 'villa' || category === 'tipico_pugliese') s.add('casa_vacanze');
   if (feats.includes('frazionabile') || feats.includes('volte_pietra') || seaKm <= 1.5 || category === 'asta_opportunita') {
     s.add('investimento_bnb');
   }
@@ -358,7 +212,6 @@ function inferStrategies(category, seaKm, feats) {
   return [...s];
 }
 
-// Checks if description explicitly mentions a prior higher price ("ribassato da € 220.000", "prezzo ribassato")
 function detectMentionedPreviousPrice(text, currentPrice) {
   const lower = (text || '').toLowerCase();
   const explicitFrom = lower.match(/ribassat[oa]\s+da\s*(?:€|euro)?\s*([0-9]{2,3}(?:\.[0-9]{3})+)/i);
@@ -372,7 +225,7 @@ function detectMentionedPreviousPrice(text, currentPrice) {
 async function fetchHtml(url) {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), 11000);
     const r = await fetch(url, {
       signal: controller.signal,
       headers: {
@@ -388,7 +241,7 @@ async function fetchHtml(url) {
   }
 }
 
-async function harvestCasaTown(town, maxItems = 4) {
+async function harvestCasaTown(town, maxItems = 3) {
   if (!town.casaUrl) return [];
   const html = await fetchHtml(town.casaUrl);
   if (!html) return [];
@@ -406,13 +259,15 @@ async function harvestCasaTown(town, maxItems = 4) {
   const results = [];
   const today = new Date().toISOString().slice(0, 10);
 
-  // Filter out expired/concluded auction lead-gen ads ("procedura conclusa") and select a balanced mix of real homes
   const validAds = rawList.filter((it) => {
     const p = Number(it?.features?.price?.marker?.originalPrice);
     const mq = Number(it?.features?.mq);
     const descLower = String(it?.description || '').toLowerCase();
     if (descLower.includes('procedura conclusa') || descLower.includes('asta conclusa')) return false;
-    return it?.id && it?.uri && p >= 45000 && p <= 580000 && mq >= 38 && mq <= 600;
+    // Verify region is Puglia so homonym towns outside Puglia are excluded
+    const region = String(it?.geoInfos?.region || 'Puglia').toLowerCase();
+    if (region && region !== 'puglia') return false;
+    return it?.id && it?.uri && p >= 40000 && p <= 650000 && mq >= 36 && mq <= 650;
   });
 
   const nonAuctions = validAds
@@ -502,7 +357,7 @@ async function harvestCasaTown(town, maxItems = 4) {
   return results;
 }
 
-async function harvestSubitoTown(town, maxItems = 3) {
+async function harvestSubitoTown(town, maxItems = 2) {
   if (!town.subitoUrls?.length) return [];
   const collected = [];
   const today = new Date().toISOString().slice(0, 10);
@@ -525,10 +380,10 @@ async function harvestSubitoTown(town, maxItems = 3) {
       const priceVal = Number(it?.features?.['/price']?.values?.[0]?.key);
       const sqmVal = Number(it?.features?.['/size']?.values?.[0]?.key);
       const rawAdUrl = it?.urls?.default;
-      if (!rawAdUrl || !priceVal || priceVal < 40000 || priceVal > 550000 || !sqmVal || sqmVal < 35 || sqmVal > 600) {
+      if (!rawAdUrl || !priceVal || priceVal < 40000 || priceVal > 650000 || !sqmVal || sqmVal < 35 || sqmVal > 650) {
         continue;
       }
-      // Exclude duplicate auction resellers on Subito so Subito brings genuine private & agency listings
+
       const combinedSubText = `${it.subject || ''} ${it.body || ''}`.toLowerCase();
       if (/\basta\b|tribunale|procedura conclusa|asteflorio|gobid/i.test(combinedSubText)) {
         continue;
@@ -562,8 +417,8 @@ async function harvestSubitoTown(town, maxItems = 3) {
         province: town.province,
         municipality: town.municipality,
         microZone: town.municipality,
-        lat: Number((town.lat + deterministicJitter(`slat-${urnId}`, 0.014)).toFixed(5)),
-        lng: Number((town.lng + deterministicJitter(`slng-${urnId}`, 0.014)).toFixed(5)),
+        lat: Number((town.lat + deterministicJitter(`slat-${urnId}`, 0.015)).toFixed(5)),
+        lng: Number((town.lng + deterministicJitter(`slng-${urnId}`, 0.015)).toFixed(5)),
         seaDistanceKm: town.seaKm,
         category,
         condition,
@@ -602,19 +457,30 @@ async function harvestSubitoTown(town, maxItems = 3) {
     }
   }
 
+  // Deduplicate by id within collected
+  const seen = new Set();
   return collected
+    .filter((x) => {
+      if (seen.has(x.id)) return false;
+      seen.add(x.id);
+      return true;
+    })
     .sort((a, b) => a.currentPrice / a.sqm - b.currentPrice / b.sqm)
     .slice(0, maxItems);
 }
 
-/**
- * Cross-provider deduplication & merge:
- * If a Casa.it listing and a Subito.it listing in the same municipality have almost identical sqm (±2 mq),
- * same rooms, and prices within 15%, merge them into one multi-provider listing!
- */
 function mergeCrossProviderListings(casaListings, subitoListings) {
-  const merged = [...casaListings];
+  const seenIds = new Set();
+  const merged = [];
+  for (const c of casaListings) {
+    if (!seenIds.has(c.id)) {
+      seenIds.add(c.id);
+      merged.push(c);
+    }
+  }
+
   for (const sub of subitoListings) {
+    if (seenIds.has(sub.id)) continue;
     const match = merged.find(
       (c) =>
         c.municipality === sub.municipality &&
@@ -629,6 +495,7 @@ function mergeCrossProviderListings(casaListings, subitoListings) {
       match.currentPrice = Math.min(match.currentPrice, sub.currentPrice);
       match.initialPrice = Math.max(match.initialPrice, sub.initialPrice);
     } else {
+      seenIds.add(sub.id);
       merged.push(sub);
     }
   }
@@ -657,7 +524,9 @@ async function sendTelegram(htmlText) {
 }
 
 async function main() {
-  console.log(`[Puglia Home Radar] Starting real multi-provider harvest & monitor (dryRun=${DRY_RUN})...`);
+  console.log(
+    `[Puglia Home Radar] Harvesting ${TARGET_TOWNS.length} Puglia municipalities across 7 Macrozone (dryRun=${DRY_RUN})...`
+  );
 
   let existingListings = [];
   try {
@@ -684,21 +553,31 @@ async function main() {
     const allCasa = [];
     const allSubito = [];
 
-    for (const town of TARGET_TOWNS) {
-      const isCoreFocus = town.macroArea === 'bat' || town.macroArea === 'salento';
-      const [cItems, sItems] = await Promise.all([
-        harvestCasaTown(town, isCoreFocus ? 4 : 2),
-        harvestSubitoTown(town, isCoreFocus ? 3 : 0),
-      ]);
-      console.log(`  [${town.municipality}] Casa.it=${cItems.length}, Subito.it=${sItems.length}`);
-      allCasa.push(...cItems);
-      allSubito.push(...sItems);
+    // Process towns in parallel batches of 5 for fast regional scanning
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < TARGET_TOWNS.length; i += BATCH_SIZE) {
+      const batch = TARGET_TOWNS.slice(i, i + BATCH_SIZE);
+      const batchResults = await Promise.all(
+        batch.map(async (town) => {
+          const [cItems, sItems] = await Promise.all([
+            harvestCasaTown(town, 3),
+            harvestSubitoTown(town, 2),
+          ]);
+          console.log(
+            `  [${town.province} · ${town.municipality}] Casa.it=${cItems.length}, Subito.it=${sItems.length}`
+          );
+          return { cItems, sItems };
+        })
+      );
+      for (const r of batchResults) {
+        allCasa.push(...r.cItems);
+        allSubito.push(...r.sItems);
+      }
     }
 
     const harvested = mergeCrossProviderListings(allCasa, allSubito);
 
     if (harvested.length > 0) {
-      // Preserve price history & detect real price drops against previous runs!
       for (const item of harvested) {
         const prev = existingMap.get(item.id);
         if (prev) {
@@ -729,14 +608,12 @@ async function main() {
         }
       }
 
-      // Also keep any user-added custom watchlist listings
       const customWatchlist = existingListings.filter((l) => l.isCustomWatchlist);
       finalListings = [...customWatchlist, ...harvested];
       listingsChanged = JSON.stringify(finalListings) !== JSON.stringify(existingListings);
     }
   }
 
-  // Send real detected price drop alerts to Telegram
   for (const { item, oldPrice } of priceDropAlerts) {
     const dropPct = (((oldPrice - item.currentPrice) / oldPrice) * 100).toFixed(1);
     const eurSqm = Math.round(item.currentPrice / Math.max(item.sqm, 1));
@@ -752,7 +629,6 @@ async function main() {
     );
   }
 
-  // Process due Telegram Reminders
   let remindersChanged = false;
   for (const rem of reminders) {
     if (rem.sent) continue;
@@ -804,13 +680,19 @@ async function main() {
   }
 
   console.log(
-    `[Puglia Home Radar] Done! Total live listings=${finalListings.length}, newDrops=${priceDropAlerts.length}, saved=${!DRY_RUN && listingsChanged}`
+    `[Puglia Home Radar] Done! Total regional live listings=${finalListings.length}, newDrops=${priceDropAlerts.length}, saved=${!DRY_RUN && listingsChanged}`
   );
 }
 
 async function sendDigestReport(listings) {
-  const bat = listings.filter((l) => l.macroArea === 'bat');
-  const salento = listings.filter((l) => l.macroArea === 'salento');
+  const byProv = listings.reduce((acc, l) => {
+    acc[l.province] = (acc[l.province] || 0) + 1;
+    return acc;
+  }, {});
+  const provStr = Object.entries(byProv)
+    .map(([p, c]) => `${p}: <b>${c}</b>`)
+    .join(' · ');
+
   const bestValue = listings
     .map((l) => {
       const eurSqm = Math.round(l.currentPrice / Math.max(l.sqm, 1));
@@ -824,7 +706,7 @@ async function sendDigestReport(listings) {
       return { ...l, eurSqm, vsZone, dropPct };
     })
     .sort((a, b) => b.dropPct * 3 - b.vsZone - (a.dropPct * 3 - a.vsZone))
-    .slice(0, 6);
+    .slice(0, 7);
 
   const lines = bestValue.map((d, idx) => {
     const url = d.providers?.[0]?.url || '#';
@@ -834,8 +716,8 @@ async function sendDigestReport(listings) {
 
   await sendTelegram(
     [
-      `📊 <b>DIGEST LIVE PUGLIA HOME RADAR · BAT & SALENTO</b>`,
-      `📌 Annunci reali attivi: <b>${listings.length}</b> (BAT: <b>${bat.length}</b> · Salento: <b>${salento.length}</b>)`,
+      `📊 <b>DIGEST REGIONALE PUGLIA HOME RADAR (7 MACROZONE)</b>`,
+      `📌 Annunci reali attivi: <b>${listings.length}</b> (${provStr})`,
       ``,
       `🔥 <b>Top Opportunità & Ribassi Verificati:</b>`,
       ...lines,

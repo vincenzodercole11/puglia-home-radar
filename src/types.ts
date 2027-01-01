@@ -1,13 +1,30 @@
-export type MacroAreaId = 'bat' | 'salento' | 'bari_itria' | 'brindisi_alto_salento' | 'gargano_foggia' | 'taranto_ionio';
+export type MacroAreaId =
+  | 'gargano_daunia'
+  | 'bat'
+  | 'terra_di_bari'
+  | 'valle_ditria_brindisi'
+  | 'taranto_arco_ionico'
+  | 'salento_adriatico_lecce'
+  | 'salento_ionico_leuca';
+
+export type PugliaProvince = 'FG' | 'BT' | 'BA' | 'BR' | 'TA' | 'LE';
 
 export type SubZoneArea =
+  | 'gargano_costa'
+  | 'daunia_tavoliere'
   | 'bat_costa'
   | 'bat_murgia_entroterra'
+  | 'bari_citta_costa_nord'
+  | 'bari_costa_sud'
+  | 'bari_murgia_trulli'
+  | 'valle_ditria'
+  | 'alto_salento_brindisi'
+  | 'taranto_dune_est'
+  | 'taranto_citta_gravine'
+  | 'salento_lecce_barocco'
   | 'salento_adriatico'
   | 'salento_ionico'
-  | 'salento_lecce_barocco'
-  | 'salento_entroterra'
-  | 'altre_puglia';
+  | 'capo_di_leuca';
 
 export type ProviderId =
   | 'immobiliare'
@@ -78,7 +95,7 @@ export interface PropertyListing {
   title: string;
   macroArea: MacroAreaId;
   subZone: SubZoneArea;
-  province: 'BT' | 'LE' | 'BA' | 'BR' | 'FG' | 'TA';
+  province: PugliaProvince;
   municipality: string;
   microZone: string;
   lat: number;
@@ -171,6 +188,7 @@ export interface SavedAlertRule {
 export interface FilterState {
   search: string;
   macroArea: MacroAreaId | 'all';
+  provinces: PugliaProvince[];
   subZone: SubZoneArea | 'all';
   municipality: string;
   providers: ProviderId[];

@@ -144,24 +144,30 @@ export function formatReminderTelegramHtml(
 }
 
 export function formatDigestTelegramHtml(listings: EnrichedListing[]): string {
-  const batCount = listings.filter((l) => l.macroArea === 'bat').length;
-  const salentoCount = listings.filter((l) => l.macroArea === 'salento').length;
-  const drops = [...listings]
-    .filter((l) => l.dropFromInitialPct > 0)
-    .sort((a, b) => b.dropFromInitialPct - a.dropFromInitialPct)
-    .slice(0, 5);
+  const byProv = listings.reduce<Record<string, number>>((acc, l) => {
+    acc[l.province] = (acc[l.province] || 0) + 1;
+    return acc;
+  }, {});
+  const provSummary = Object.entries(byProv)
+    .map(([k, v]) => `${k}: <b>${v}</b>`)
+    .join(' · ');
 
-  const topLines = drops.map((d, i) => {
+  const bestDeals = [...listings]
+    .sort((a, b) => b.dealScore - a.dealScore)
+    .slice(0, 6);
+
+  const topLines = bestDeals.map((d, i) => {
     const best = [...d.providers].sort((a, b) => a.price - b.price)[0];
-    return `${i + 1}. <b>${escapeHtml(d.municipality)}</b> · <a href="${best?.url || '#'}">${escapeHtml(d.title)}</a>\n   💶 <b>${formatEur(d.currentPrice)}</b> (<b>-${d.dropFromInitialPct}%</b>, ${formatEur(d.pricePerSqm)}/mq)`;
+    const tag = d.dropFromInitialPct > 0 ? `-${d.dropFromInitialPct}%` : `${d.vsZoneAvgPct}% vs zona`;
+    return `${i + 1}. <b>${escapeHtml(d.municipality)} (${d.province})</b> · <a href="${best?.url || '#'}">${escapeHtml(d.title)}</a>\n   💶 <b>${formatEur(d.currentPrice)}</b> (<b>${tag}</b>, ${formatEur(d.pricePerSqm)}/mq)`;
   });
 
   return [
-    `📊 <b>DIGEST PUGLIA HOME RADAR (BAT & SALENTO)</b>`,
+    `📊 <b>DIGEST PUGLIA HOME RADAR (7 MACROZONE)</b>`,
     `📅 Aggiornamento del ${formatDateIt(new Date().toISOString())}`,
-    `📌 Monitorati: <b>${listings.length}</b> immobili (BAT: <b>${batCount}</b> · Salento: <b>${salentoCount}</b>)`,
+    `📌 Monitorati: <b>${listings.length}</b> immobili (${provSummary})`,
     ``,
-    `🔥 <b>Top 5 Ribassi Attivi:</b>`,
+    `🔥 <b>Top 6 Opportunità & Ribassi:</b>`,
     ...topLines,
   ].join('\n');
 }
