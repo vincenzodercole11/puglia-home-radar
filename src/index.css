@@ -88,6 +88,23 @@
   background: linear-gradient(135deg, #0284c7 0%, #1e40af 100%);
 }
 
+/* Heatmap €/mq thermal classes */
+.radar-pin-heat-1 {
+  background: linear-gradient(135deg, #059669 0%, #065f46 100%);
+}
+.radar-pin-heat-2 {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+}
+.radar-pin-heat-3 {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+}
+.radar-pin-heat-4 {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+.radar-pin-heat-5 {
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+}
+
 .radar-pin-badge {
   background: rgba(0, 0, 0, 0.32);
   padding: 1px 5px;

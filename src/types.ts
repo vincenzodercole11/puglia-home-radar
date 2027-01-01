@@ -185,6 +185,24 @@ export interface SavedAlertRule {
   active: boolean;
 }
 
+export type CrmStage =
+  | 'none'
+  | 'shortlist'
+  | 'to_call'
+  | 'visit_scheduled'
+  | 'visited'
+  | 'negotiating'
+  | 'discarded';
+
+export interface ListingUserMeta {
+  stage: CrmStage;
+  personalNotes: string;
+  checkedItems: string[];
+  customOfferEur?: number;
+  rating?: number; // 1..5
+  updatedAt: string;
+}
+
 export interface FilterState {
   search: string;
   macroArea: MacroAreaId | 'all';
@@ -197,6 +215,8 @@ export interface FilterState {
   strategies: PurchaseStrategy[];
   features: FeatureTag[];
   alertFilters: AlertType[];
+  crmStage: CrmStage | 'all' | 'active_pipeline';
+  hideDiscarded: boolean;
   minPrice: number | '';
   maxPrice: number | '';
   maxEurSqm: number | '';
@@ -205,7 +225,7 @@ export interface FilterState {
   maxSeaDistanceKm: number | '';
   onlyWithAlerts: boolean;
   onlyFavorites: boolean;
-  sortBy: 'deal_score' | 'drop_pct' | 'price_asc' | 'eur_sqm_asc' | 'newest';
+  sortBy: 'deal_score' | 'drop_pct' | 'price_asc' | 'eur_sqm_asc' | 'newest' | 'yield_desc';
 }
 
 export interface TelegramConfig {

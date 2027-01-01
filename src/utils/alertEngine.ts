@@ -3,10 +3,12 @@ import {
   ComputedAlert,
   EnrichedListing,
   FilterState,
+  ListingUserMeta,
   PropertyCategory,
   PropertyListing,
   ProviderId,
 } from '../types';
+import { computeQuickFinancials } from './financeEngine';
 
 export function enrichListing(listing: PropertyListing, referenceDate = new Date()): EnrichedListing {
   const minProviderPrice =
@@ -159,11 +161,24 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
 export function filterAndSortListings(
   listings: EnrichedListing[],
   filters: FilterState,
-  favorites: Set<string>
+  favorites: Set<string>,
+  userMetaMap: Record<string, ListingUserMeta> = {}
 ): EnrichedListing[] {
   const q = filters.search.trim().toLowerCase();
 
   const filtered = listings.filter((item) => {
+    const meta = userMetaMap[item.id];
+    const stage = meta?.stage || 'none';
+
+    if (filters.hideDiscarded && stage === 'discarded' && filters.crmStage !== 'discarded') {
+      return false;
+    }
+    if (filters.crmStage === 'active_pipeline') {
+      if (stage === 'none' || stage === 'discarded') return false;
+    } else if (filters.crmStage !== 'all' && stage !== filters.crmStage) {
+      return false;
+    }
+
     if (filters.onlyFavorites && !favorites.has(item.id)) return false;
     if (filters.onlyWithAlerts && item.alerts.length === 0) return false;
     if (filters.macroArea !== 'all' && item.macroArea !== filters.macroArea) return false;
@@ -247,6 +262,11 @@ export function filterAndSortListings(
         return a.pricePerSqm - b.pricePerSqm;
       case 'newest':
         return a.daysOnMarket - b.daysOnMarket;
+      case 'yield_desc':
+        return (
+          computeQuickFinancials(b).estimatedNetYieldPct -
+          computeQuickFinancials(a).estimatedNetYieldPct
+        );
       case 'deal_score':
       default:
         return b.dealScore - a.dealScore;

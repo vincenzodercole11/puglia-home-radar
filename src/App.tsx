@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownRight,
+  BarChart3,
   Bell,
   Building2,
   CalendarClock,
@@ -11,6 +12,7 @@ import {
   Map as MapIcon,
   Plus,
   Radar,
+  Scale,
   Send,
   Smartphone,
   Star,
@@ -18,8 +20,10 @@ import {
   X,
 } from 'lucide-react';
 import { AddListingModal } from './components/AddListingModal';
+import { CompareModal } from './components/CompareModal';
 import { FilterSidebar } from './components/FilterSidebar';
 import { ListingDetailDrawer } from './components/ListingDetailDrawer';
+import { MarketAnalyticsModal } from './components/MarketAnalyticsModal';
 import { BeforeInstallPromptEvent, MobileAppModal } from './components/MobileAppModal';
 import {
   AppUpdater,
@@ -40,6 +44,7 @@ import {
 import {
   EnrichedListing,
   FilterState,
+  ListingUserMeta,
   MacroAreaId,
   PropertyListing,
   ProviderId,
@@ -47,6 +52,7 @@ import {
   TelegramConfig,
   TelegramReminder,
 } from './types';
+import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import {
   detectProviderFromUrl,
   enrichListing,
@@ -75,6 +81,8 @@ const INITIAL_FILTERS: FilterState = {
   strategies: [],
   features: [],
   alertFilters: [],
+  crmStage: 'all',
+  hideDiscarded: true,
   minPrice: '',
   maxPrice: '',
   maxEurSqm: '',
@@ -90,6 +98,7 @@ const STORAGE_KEYS = {
   customListings: 'phr_custom_listings_v2',
   priceOverrides: 'phr_price_overrides_v2',
   favorites: 'phr_favorites_v2',
+  userMeta: 'phr_user_meta_v1',
   reminders: 'phr_reminders_v2',
   alertRules: 'phr_alert_rules_v2',
   telegramCfg: 'phr_telegram_cfg_v1',
@@ -120,6 +129,16 @@ export function App() {
       return new Set();
     }
   });
+  const [userMetaMap, setUserMetaMap] = useState<Record<string, ListingUserMeta>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.userMeta) || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [showCompareModal, setShowCompareModal] = useState<boolean>(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
   const [reminders, setReminders] = useState<TelegramReminder[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.reminders);
@@ -418,6 +437,10 @@ export function App() {
   }, [favorites]);
 
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.userMeta, JSON.stringify(userMetaMap));
+  }, [userMetaMap]);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
   }, [reminders]);
 
@@ -443,9 +466,60 @@ export function App() {
   );
 
   const filteredListings = useMemo(
-    () => filterAndSortListings(enrichedListings, filters, favorites),
-    [enrichedListings, filters, favorites]
+    () => filterAndSortListings(enrichedListings, filters, favorites, userMetaMap),
+    [enrichedListings, filters, favorites, userMetaMap]
   );
+
+  const comparedListings = useMemo(
+    () => enrichedListings.filter((l) => compareIds.includes(l.id)),
+    [enrichedListings, compareIds]
+  );
+
+  const handleUpdateUserMeta = (id: string, patch: Partial<ListingUserMeta>) => {
+    setUserMetaMap((prev) => {
+      const curr = prev[id] || {
+        stage: 'none',
+        personalNotes: '',
+        checkedItems: [],
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        [id]: { ...curr, ...patch, updatedAt: new Date().toISOString() },
+      };
+    });
+  };
+
+  const handleToggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 4) {
+        notifyToast('Puoi confrontare fino a 4 immobili contemporaneamente.');
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
+  const handleSendComparisonTelegram = async (items: EnrichedListing[]) => {
+    if (!telegramCfg.botToken || !telegramCfg.chatId) {
+      setShowTelegramModal(true);
+      notifyToast('Configura prima Bot Token e Chat ID nel pannello Telegram!');
+      return;
+    }
+    const lines = items.map((it, idx) => {
+      const fin = computeQuickFinancials(it);
+      const url = it.providers[0]?.url || '#';
+      return `${idx + 1}. <b>${it.municipality} (${it.province})</b> — <a href="${url}">${it.title}</a>\n   💶 <b>${formatEur(it.currentPrice)}</b> (${formatEur(it.pricePerSqm)}/mq) · Mutuo ~${formatEur(fin.monthlyMortgageEur)}/m · ROI B&B <b>${fin.estimatedNetYieldPct}%</b> · Score <b>${it.dealScore}</b>`;
+    });
+    const res = await sendTelegramMessage(
+      telegramCfg.botToken,
+      telegramCfg.chatId,
+      [`⚖️ <b>CONFRONTO IMMOBILI PUGLIA RADAR</b>`, ``, ...lines].join('\n')
+    );
+    if (res.ok) notifyToast('✈️ Confronto inviato su Telegram!');
+    else notifyToast(`Errore Telegram: ${res.error}`);
+  };
 
   const selectedListing = useMemo(
     () => enrichedListings.find((l) => l.id === selectedId) || null,
@@ -793,6 +867,15 @@ export function App() {
           </div>
 
           <button
+            onClick={() => setShowAnalyticsModal(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+            title="Osservatorio Mercato Puglia, Classifiche & Export CSV"
+          >
+            <BarChart3 className="h-4 w-4 text-amber-400" />
+            <span className="hidden md:inline">Analytics & CSV</span>
+          </button>
+
+          <button
             onClick={() => setShowAppModal(true)}
             className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
             title="Installa App Android / iPhone o scarica APK"
@@ -902,14 +985,41 @@ export function App() {
         </div>
       )}
 
+      {/* Floating Comparison Bar when 1..4 properties selected */}
+      {compareIds.length > 0 && !showCompareModal && (
+        <div className="fixed bottom-4 left-1/2 z-[1250] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-violet-500/60 bg-slate-950/95 px-4 py-2.5 text-xs shadow-2xl backdrop-blur-md">
+          <Scale className="h-4 w-4 text-violet-400" />
+          <span className="font-bold text-white">
+            {compareIds.length}/4 in Confronto
+          </span>
+          <button
+            onClick={() => setShowCompareModal(true)}
+            className="rounded-xl bg-violet-500 px-3 py-1.5 font-extrabold text-white hover:bg-violet-400"
+          >
+            Confronta Ora
+          </button>
+          <button
+            onClick={() => setCompareIds([])}
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            title="Svuota confronto"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Mobile Fullscreen Selected Listing Sheet when in Map view */}
       {selectedListing && mobileView === 'map' && (
         <div className="fixed inset-x-0 bottom-0 top-16 z-[1100] p-2.5 lg:hidden">
           <ListingDetailDrawer
             listing={selectedListing}
             isFavorite={favorites.has(selectedListing.id)}
+            isCompared={compareIds.includes(selectedListing.id)}
+            userMeta={userMetaMap[selectedListing.id]}
             onClose={() => setSelectedId(null)}
             onToggleFavorite={toggleFavorite}
+            onToggleCompare={handleToggleCompare}
+            onUpdateUserMeta={handleUpdateUserMeta}
             onCreateReminder={(item) => {
               setReminderSeedListing(item);
               setShowTelegramModal(true);
@@ -954,6 +1064,7 @@ export function App() {
             onSelectMacroPreset={(area: MacroAreaId | 'all') =>
               setFilters({ ...filters, macroArea: area, subZone: 'all', municipality: '' })
             }
+            onNotify={notifyToast}
           />
         </div>
 
@@ -967,8 +1078,12 @@ export function App() {
             <ListingDetailDrawer
               listing={selectedListing}
               isFavorite={favorites.has(selectedListing.id)}
+              isCompared={compareIds.includes(selectedListing.id)}
+              userMeta={userMetaMap[selectedListing.id]}
               onClose={() => setSelectedId(null)}
               onToggleFavorite={toggleFavorite}
+              onToggleCompare={handleToggleCompare}
+              onUpdateUserMeta={handleUpdateUserMeta}
               onCreateReminder={(item) => {
                 setReminderSeedListing(item);
                 setShowTelegramModal(true);
@@ -999,6 +1114,7 @@ export function App() {
                   className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-500 focus:outline-none"
                 >
                   <option value="deal_score">Ordina: Deal Score</option>
+                  <option value="yield_desc">Ordina: Maggior ROI B&B %</option>
                   <option value="drop_pct">Ordina: Maggior Ribasso %</option>
                   <option value="eur_sqm_asc">Ordina: Minor €/mq</option>
                   <option value="price_asc">Ordina: Prezzo Crescente</option>
@@ -1015,6 +1131,9 @@ export function App() {
                 ) : (
                   filteredListings.map((item) => {
                     const isFav = favorites.has(item.id);
+                    const isComp = compareIds.includes(item.id);
+                    const itemStage = userMetaMap[item.id]?.stage || 'none';
+                    const quickFin = computeQuickFinancials(item);
                     const bestProvider = [...item.providers].sort((a, b) => a.price - b.price)[0];
                     return (
                       <div
@@ -1042,12 +1161,29 @@ export function App() {
                                 {item.providers.length} portali
                               </span>
                             )}
+                            {itemStage !== 'none' && (
+                              <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${CRM_STAGES[itemStage].badgeClass}`}>
+                                {CRM_STAGES[itemStage].icon} {CRM_STAGES[itemStage].short}
+                              </span>
+                            )}
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1">
                             <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
                               Score {item.dealScore}
                             </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleCompare(item.id);
+                              }}
+                              className={`rounded p-1 ${
+                                isComp ? 'bg-violet-500/25 text-violet-300' : 'text-slate-600 hover:text-slate-300'
+                              }`}
+                              title="Aggiungi al confronto"
+                            >
+                              <Scale className="h-3.5 w-3.5" />
+                            </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1097,7 +1233,10 @@ export function App() {
                             </div>
                             <div className="text-[11px] text-slate-400">
                               <strong className="text-sky-300">{formatEur(item.pricePerSqm)}/mq</strong>{' '}
-                              ({item.vsZoneAvgPct > 0 ? `+${item.vsZoneAvgPct}%` : `${item.vsZoneAvgPct}%`} vs zona)
+                              · Mutuo ~{formatEur(quickFin.monthlyMortgageEur)}/m ·{' '}
+                              <span className="font-semibold text-amber-300">
+                                ROI {quickFin.estimatedNetYieldPct}%
+                              </span>
                             </div>
                           </div>
 
@@ -1203,6 +1342,27 @@ export function App() {
           notifyToast(`Importati ${imported.length} immobili nel Radar!`);
         }}
       />
+      <CompareModal
+        isOpen={showCompareModal}
+        items={comparedListings}
+        onClose={() => setShowCompareModal(false)}
+        onRemoveItem={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+        onClearAll={() => {
+          setCompareIds([]);
+          setShowCompareModal(false);
+        }}
+        onSelectOnMap={(item) => setSelectedId(item.id)}
+        onSendComparisonTelegram={handleSendComparisonTelegram}
+      />
+
+      <MarketAnalyticsModal
+        isOpen={showAnalyticsModal}
+        listings={filteredListings}
+        userMetaMap={userMetaMap}
+        onClose={() => setShowAnalyticsModal(false)}
+        onSelectListing={(item) => setSelectedId(item.id)}
+      />
+
       <MobileAppModal
         isOpen={showAppModal}
         installPrompt={installPrompt}
