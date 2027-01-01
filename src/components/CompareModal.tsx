@@ -171,6 +171,34 @@ export const CompareModal: React.FC<CompareModalProps> = ({
               </tr>
 
               <tr>
+                <td className="py-2.5 pr-3 font-semibold text-slate-400">Venditore & Provvigioni</td>
+                {items.map((it) => (
+                  <td
+                    key={it.id}
+                    className={`p-2.5 font-bold ${
+                      it.sellerType === 'private' ? 'text-emerald-400' : 'text-slate-300'
+                    }`}
+                  >
+                    {it.sellerType === 'private' ? (
+                      <>
+                        👤 Privato (Senza Agenzia)
+                        <span className="block text-[10px] font-normal text-emerald-300/90">
+                          0 € provvigioni (risparmi ~{formatEur(it.estimatedAgencyFeeSavingEur)})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        🏢 Agenzia Immobiliare
+                        <span className="block text-[10px] font-normal text-slate-400">
+                          {it.providers[0]?.agencyName || 'Agenzia'} (~3% + IVA)
+                        </span>
+                      </>
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
                 <td className="py-2.5 pr-3 font-semibold text-slate-400">Offerta Ingresso Cons.</td>
                 {items.map((it, idx) => (
                   <td key={it.id} className="p-2.5 font-bold text-amber-300">

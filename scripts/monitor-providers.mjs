@@ -318,7 +318,12 @@ async function harvestCasaTown(town, maxItems = 3) {
     const condition = classifyCondition(title, desc);
     const features = extractFeatures(title, desc, town.seaKm);
     const strategies = inferStrategies(category, town.seaKm, features);
-    const agencyName = it.publisher?.publisherName || 'Agenzia su Casa.it';
+    const isPrivateCasa =
+      /privato/i.test(String(it.publisher?.publisherType || '')) ||
+      /^privato$/i.test(String(it.publisher?.publisherName || '').trim());
+    const agencyName = isPrivateCasa
+      ? 'Privato su Casa.it'
+      : it.publisher?.publisherName || 'Agenzia su Casa.it';
     const imageUrl = it.media?.items?.[0]?.uri
       ? `https://images-1.casa.it/360x265${it.media.items[0].uri}`
       : undefined;
@@ -825,6 +830,13 @@ async function dispatchPerUserSupabaseAlerts(priceDropAlerts) {
           rules.some((r) => {
             if (r.macroArea && r.macroArea !== 'all' && r.macroArea !== item.macroArea) return false;
             if (r.municipality && r.municipality !== item.municipality) return false;
+            if (r.sellerFilter === 'no_agency' || r.sellerFilter === 'agency') {
+              const isPriv = (item.providers || []).some((p) =>
+                /^privato\b|\bda privato\b|\bno agenzi|\bsenza agenzi/i.test(p.agencyName || '')
+              );
+              if (r.sellerFilter === 'no_agency' && !isPriv) return false;
+              if (r.sellerFilter === 'agency' && isPriv) return false;
+            }
             if (r.maxPrice && item.currentPrice > r.maxPrice) return false;
             if (r.maxEurSqm && eurSqm > r.maxEurSqm) return false;
             if (r.minDropPct && dropPct < r.minDropPct) return false;

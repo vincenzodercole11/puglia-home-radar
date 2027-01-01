@@ -103,6 +103,11 @@ export function formatListingTelegramHtml(item: EnrichedListing, headerPrefix = 
     `<b>${escapeHtml(item.title)}</b>`,
     ``,
     `💶 <b>Prezzo attuale:</b> ${formatEur(item.currentPrice)} (${formatEur(item.pricePerSqm)}/mq | ${item.vsZoneAvgPct > 0 ? '+' : ''}${item.vsZoneAvgPct}% vs zona)`,
+    `👤 <b>Venditore:</b> ${
+      item.sellerType === 'private'
+        ? `Privato · Senza Agenzia (risparmio provvigioni ~${formatEur(item.estimatedAgencyFeeSavingEur)})`
+        : escapeHtml(item.providers[0]?.agencyName || 'Agenzia Immobiliare')
+    }`,
     `🔑 <b>Affitto medio zona:</b> ${formatRentSqm(item.zoneRentEurSqmMonth)}/mese (~${formatEur(item.estimatedMonthlyRentEur)}/mese · Resa 4+4: <b>${item.grossLongTermYieldPct}%</b>)`,
     `📐 <b>Dati:</b> ${item.sqm} mq · ${item.rooms} locali · Mare a ${item.seaDistanceKm} km · Score <b>${item.dealScore}/100</b>${dropLine}${alertsLine}`,
     ``,

@@ -136,8 +136,13 @@ export interface ComputedAlert {
   deltaEur?: number;
 }
 
+export type SellerType = 'private' | 'agency';
+export type SellerFilter = 'all' | 'no_agency' | 'agency';
+
 export interface EnrichedListing extends PropertyListing {
   pricePerSqm: number;
+  sellerType: SellerType;
+  estimatedAgencyFeeSavingEur: number;
   zoneRentEurSqmMonth: number;
   estimatedMonthlyRentEur: number;
   grossLongTermYieldPct: number;
@@ -180,6 +185,7 @@ export interface SavedAlertRule {
   name: string;
   macroArea: MacroAreaId | 'all';
   municipality: string;
+  sellerFilter?: SellerFilter;
   maxPrice?: number;
   maxEurSqm?: number;
   minDropPct?: number;
@@ -208,6 +214,7 @@ export interface ListingUserMeta {
 
 export interface FilterState {
   search: string;
+  sellerFilter: SellerFilter;
   macroArea: MacroAreaId | 'all';
   provinces: PugliaProvince[];
   subZone: SubZoneArea | 'all';

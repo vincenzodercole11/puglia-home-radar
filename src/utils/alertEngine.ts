@@ -14,8 +14,28 @@ import {
   PropertyCategory,
   PropertyListing,
   ProviderId,
+  SellerType,
 } from '../types';
 import { computeQuickFinancials } from './financeEngine';
+
+export function detectSellerType(listing: PropertyListing): SellerType {
+  const hasPrivateProvider = listing.providers.some((p) =>
+    /^privato\b|\bda privato\b|\bno agenzi|\bsenza agenzi|\bvendita diretta\b/i.test(
+      (p.agencyName || '').trim()
+    )
+  );
+  if (hasPrivateProvider) return 'private';
+
+  const text = `${listing.title} ${listing.description}`;
+  if (
+    /\b(vendita da privato|da privato|privato vende|no agenzie|senza agenzia|senza costi di agenzia|zero provvigioni|nessuna commissione|nessun costo di agenzia)\b/i.test(
+      text
+    )
+  ) {
+    return 'private';
+  }
+  return 'agency';
+}
 
 export function enrichListing(listing: PropertyListing, referenceDate = new Date()): EnrichedListing {
   const minProviderPrice =
@@ -29,6 +49,9 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
 
   const effectivePrice = Math.min(listing.currentPrice, minProviderPrice);
   const pricePerSqm = Math.round(effectivePrice / Math.max(listing.sqm, 1));
+  const sellerType = detectSellerType(listing);
+  const estimatedAgencyFeeSavingEur =
+    sellerType === 'private' ? Math.round(effectivePrice * 0.03 * 1.22) : 0;
 
   // Compute OMI / local market average monthly rental benchmark (€/mq/mese) for the municipality
   const bench = MUNICIPALITY_BENCHMARKS[listing.municipality];
@@ -177,6 +200,7 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
   if (providerSpreadEur >= 5000) score += 7;
   if (listing.seaDistanceKm <= 0.5) score += 5;
   if (listing.auctionDate) score += 4;
+  if (sellerType === 'private') score += 4;
   if (daysOnMarket >= 90 && dropFromInitialPct === 0) score += 4;
   const dealScore = Math.max(15, Math.min(99, Math.round(score)));
 
@@ -184,6 +208,8 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     ...listing,
     currentPrice: effectivePrice,
     pricePerSqm,
+    sellerType,
+    estimatedAgencyFeeSavingEur,
     zoneRentEurSqmMonth,
     estimatedMonthlyRentEur,
     grossLongTermYieldPct,
@@ -270,6 +296,8 @@ export function filterAndSortListings(
 
     if (filters.onlyFavorites && !favorites.has(item.id)) return false;
     if (filters.onlyWithAlerts && item.alerts.length === 0) return false;
+    if (filters.sellerFilter === 'no_agency' && item.sellerType !== 'private') return false;
+    if (filters.sellerFilter === 'agency' && item.sellerType !== 'agency') return false;
     if (filters.macroArea !== 'all' && item.macroArea !== filters.macroArea) return false;
     if (filters.provinces.length > 0 && !filters.provinces.includes(item.province)) return false;
     if (filters.subZone !== 'all' && item.subZone !== filters.subZone) return false;
@@ -344,6 +372,9 @@ export function filterAndSortListings(
           subMeta?.label || '',
           catMeta?.label || '',
           catMeta?.desc || '',
+          item.sellerType === 'private'
+            ? 'privato senza agenzia no agenzie zero provvigioni vendita diretta'
+            : 'agenzia immobiliare',
           item.description,
           ...item.providers.map((p) => p.agencyName),
         ].join(' ')
