@@ -7,24 +7,46 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def envVersionCode = System.getenv("PUGLIA_VERSION_CODE")
+def computedVersionCode = (envVersionCode != null && !envVersionCode.isEmpty()) ? envVersionCode.toInteger() : 100
+def envVersionName = System.getenv("PUGLIA_VERSION_NAME")
+def computedVersionName = (envVersionName != null && !envVersionName.isEmpty()) ? envVersionName : "1.0.0"
+
+def ksPath = System.getenv("PUGLIA_KEYSTORE_PATH")
+def ksPass = System.getenv("PUGLIA_KEYSTORE_PASS")
+def hasReleaseKeystore = (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists())
+
 android {
     namespace = "it.pugliaradar.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "it.pugliaradar.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode computedVersionCode
+        versionName computedVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
-             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile file(ksPath)
+                storeType "PKCS12"
+                storePassword ksPass
+                keyAlias "pugliaradar"
+                keyPassword ksPass
+            }
         }
     }
     buildTypes {
         release {
-            minifyEnabled true
+            minifyEnabled false
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

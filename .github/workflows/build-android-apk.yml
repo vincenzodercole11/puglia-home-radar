@@ -46,12 +46,27 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build Signed Installable Android APK
+      - name: Decode Persistent Signing Keystore & Build Release APK
         working-directory: ./android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PUGLIA_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          export PUGLIA_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          export PUGLIA_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "Building Puglia Radar v${PUGLIA_VERSION_NAME} (versionCode=${PUGLIA_VERSION_CODE})"
+
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../puglia-radar.apk
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/puglia-radar-release.p12"
+            export PUGLIA_KEYSTORE_PATH="$RUNNER_TEMP/puglia-radar-release.p12"
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../puglia-radar.apk
+            rm -f "$RUNNER_TEMP/puglia-radar-release.p12"
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../puglia-radar.apk
+          fi
 
       - name: Upload Puglia Radar APK Artifact
         uses: actions/upload-artifact@v4
@@ -59,16 +74,20 @@ jobs:
           name: puglia-radar-apk
           path: puglia-radar.apk
 
-      - name: Publish / Update Latest GitHub Release with APK
+      - name: Publish Incremental Latest GitHub Release for Auto-Updater
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.0"
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          TAG="v${VERSION_NAME}"
+          NOTES="Release automatica **Puglia Radar v${VERSION_NAME}** [versionCode:${VERSION_CODE}]. L'APK installato su Android rileva automaticamente questo aggiornamento all'avvio e si auto-aggiorna mantenendo tutti i dati."
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" puglia-radar.apk --clobber
           else
             gh release create "$TAG" puglia-radar.apk \
-              --title "Puglia Radar · App Android Nativa (.apk)" \
-              --notes "Pacchetto Android nativo auto-compilato da GitHub Actions (Capacitor). Include sincronizzazione live con le 7 Macrozone Puglia e supporto al menu nativo Condividi di Android." \
+              --title "Puglia Radar v${VERSION_NAME} · App Android Auto-Aggiornante" \
+              --notes "$NOTES" \
               --latest
           fi

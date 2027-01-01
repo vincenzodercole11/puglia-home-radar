@@ -1,5 +1,14 @@
 import React from 'react';
-import { CheckCircle2, Download, Share2, Smartphone, Sparkles, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  RefreshCw,
+  Share2,
+  Smartphone,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { DIRECT_LATEST_APK_URL, NativeAppInfo, RemoteReleaseInfo } from '../utils/appUpdater';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,21 +19,40 @@ interface MobileAppModalProps {
   isOpen: boolean;
   installPrompt: BeforeInstallPromptEvent | null;
   isStandalone: boolean;
+  isNativeAndroid: boolean;
+  nativeInfo: NativeAppInfo | null;
+  latestRelease: RemoteReleaseInfo | null;
+  autoUpdateApk: boolean;
+  isCheckingUpdate: boolean;
+  updateProgressPct: number | null;
   onClose: () => void;
   onTriggerPwaInstall: () => Promise<void>;
+  onToggleAutoUpdateApk: (val: boolean) => void;
+  onCheckAndUpdateNow: () => Promise<void>;
 }
-
-const APK_RELEASE_URL =
-  'https://github.com/vincenzodercole11/puglia-home-radar/releases/latest/download/puglia-radar.apk';
 
 export const MobileAppModal: React.FC<MobileAppModalProps> = ({
   isOpen,
   installPrompt,
   isStandalone,
+  isNativeAndroid,
+  nativeInfo,
+  latestRelease,
+  autoUpdateApk,
+  isCheckingUpdate,
+  updateProgressPct,
   onClose,
   onTriggerPwaInstall,
+  onToggleAutoUpdateApk,
+  onCheckAndUpdateNow,
 }) => {
   if (!isOpen) return null;
+
+  const hasNewerApk =
+    isNativeAndroid &&
+    nativeInfo &&
+    latestRelease &&
+    latestRelease.versionCode > nativeInfo.versionCode;
 
   return (
     <div className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
@@ -40,7 +68,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                 App Android & iPhone · Puglia Radar
               </h2>
               <p className="text-xs text-slate-400">
-                Installa come Web App Fullscreen (Android/iOS) oppure scarica l’APK Nativo Android
+                APK Nativo Android con Auto-Update automatico + Web App Fullscreen (Android/iOS)
               </p>
             </div>
           </div>
@@ -54,11 +82,55 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
-          {isStandalone && (
+          {isNativeAndroid && nativeInfo && (
+            <div className="space-y-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-emerald-200">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    App Nativa Android attiva · Versione installata:{' '}
+                    <strong>
+                      v{nativeInfo.versionName} (build {nativeInfo.versionCode})
+                    </strong>
+                  </span>
+                </div>
+                {latestRelease && (
+                  <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                    Ultima su GitHub: v{latestRelease.versionName}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-500/20 pt-2.5">
+                <label className="flex items-center gap-2 text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={autoUpdateApk}
+                    onChange={(e) => onToggleAutoUpdateApk(e.target.checked)}
+                    className="rounded border-slate-700"
+                  />
+                  Scarica e installa automaticamente nuove versioni all’avvio
+                </label>
+
+                <button
+                  onClick={onCheckAndUpdateNow}
+                  disabled={isCheckingUpdate || updateProgressPct !== null}
+                  className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
+                  {hasNewerApk
+                    ? `Aggiorna a v${latestRelease?.versionName}`
+                    : 'Controlla Aggiornamenti Ora'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isNativeAndroid && isStandalone && (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-emerald-200">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>
-                Stai già usando <strong>Puglia Radar</strong> in modalità App Fullscreen!
+                Stai usando <strong>Puglia Radar</strong> in modalità Web App Fullscreen (si aggiorna da sola ad ogni push).
               </span>
             </div>
           )}
@@ -68,31 +140,30 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
             <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/40 bg-slate-950 p-4">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                  🤖 App Nativa Android (.APK)
+                  🤖 App Nativa Android (.APK Auto-Aggiornante)
                 </div>
                 <h3 className="text-sm font-bold text-white">
-                  Pacchetto APK compilato da GitHub
+                  APK firmato con Auto-Update integrato
                 </h3>
                 <p className="leading-relaxed text-slate-400">
-                  Generato automaticamente con <strong>Capacitor</strong> tramite GitHub Actions.
-                  Si sincronizza in tempo reale coi 236+ annunci live e compare nel menu nativo{' '}
-                  <strong>Condividi</strong> di Android (condividi un annuncio da Immobiliare.it o
-                  Idealista direttamente dentro Puglia Radar!).
+                  Ad ogni nuova release su GitHub, l’app rileva automaticamente l’aggiornamento
+                  all’apertura, scarica il nuovo APK in background con barra di progresso e avvia
+                  l’aggiornamento mantenendo intatti preferiti, reminder e configurazione Telegram.
                 </p>
               </div>
 
               <div className="mt-4 space-y-2">
                 <a
-                  href={APK_RELEASE_URL}
+                  href={latestRelease?.apkUrl || DIRECT_LATEST_APK_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 font-extrabold text-slate-950 shadow-lg transition hover:brightness-110"
                 >
                   <Download className="h-4 w-4" />
-                  Scarica APK Android (Latest)
+                  Scarica APK Puglia Radar {latestRelease ? `(v${latestRelease.versionName})` : ''}
                 </a>
                 <p className="text-[10px] text-slate-500">
-                  Nota: all’apertura del file su Android conferma &ldquo;Installa comunque&rdquo; (pacchetto firmato da GitHub CI senza Play Store).
+                  Include anche l’integrazione nativa nel menu <strong>Condividi</strong> di Android per importare annunci da altri portali.
                 </p>
               </div>
             </div>
@@ -107,8 +178,8 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                   Installazione istantanea senza file APK
                 </h3>
                 <p className="leading-relaxed text-slate-400">
-                  Aggiunge l’icona sulla schermata Home a tutto schermo (senza barra del browser) e
-                  si aggiorna da sola ad ogni deploy su GitHub.
+                  Aggiunge l’icona <strong>Puglia Radar</strong> sulla schermata Home a tutto
+                  schermo (senza barra del browser) e si aggiorna da sola via Service Worker.
                 </p>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-[11px] text-slate-300">
@@ -135,7 +206,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                   </button>
                 ) : (
                   <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-center text-[11px] text-slate-400">
-                    Su Chrome Android puoi anche aprire il menu <strong>⋮ → Aggiungi a schermata Home / Installa app</strong>.
+                    Su Chrome Android puoi anche aprire il menu <strong>⋮ → Installa app</strong>.
                   </div>
                 )}
               </div>
