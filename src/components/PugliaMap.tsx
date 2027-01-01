@@ -6,10 +6,14 @@ import { EnrichedListing, MacroAreaId } from '../types';
 
 interface PugliaMapProps {
   listings: EnrichedListing[];
+  totalUnfilteredCount: number;
+  fitTrigger: number;
   selectedId: string | null;
   activeMacroArea: MacroAreaId | 'all';
   onSelectListing: (listing: EnrichedListing) => void;
   onSelectMacroPreset: (area: MacroAreaId | 'all') => void;
+  onResetFilters: () => void;
+  onSwitchToList?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -77,10 +81,14 @@ function getPinClassAndBadge(
 
 export const PugliaMap: React.FC<PugliaMapProps> = ({
   listings,
+  totalUnfilteredCount,
+  fitTrigger,
   selectedId,
   activeMacroArea,
   onSelectListing,
   onSelectMacroPreset,
+  onResetFilters,
+  onSwitchToList,
   onNotify,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -302,8 +310,22 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     if (!map || listings.length === 0) return;
     map.invalidateSize();
     const bounds = L.latLngBounds(listings.map((l) => [l.lat, l.lng] as [number, number]));
-    map.fitBounds(bounds.pad(0.18), { maxZoom: 14 });
+    map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
   };
+
+  // Automatically zoom/pan map to filtered results whenever user applies a filter or bumps fitTrigger!
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || listings.length === 0) return;
+    if (fitTrigger > 0 || (totalUnfilteredCount > 0 && listings.length < totalUnfilteredCount)) {
+      const timer = setTimeout(() => {
+        map.invalidateSize();
+        const bounds = L.latLngBounds(listings.map((l) => [l.lat, l.lng] as [number, number]));
+        map.fitBounds(bounds.pad(0.22), { maxZoom: 14, animate: true });
+      }, 90);
+      return () => clearTimeout(timer);
+    }
+  }, [fitTrigger, listings.length, totalUnfilteredCount]);
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
@@ -460,6 +482,34 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Empty State Overlay when filters return 0 listings */}
+      {listings.length === 0 && totalUnfilteredCount > 0 && (
+        <div className="pointer-events-auto absolute inset-x-4 top-1/2 z-[650] mx-auto max-w-sm -translate-y-1/2 rounded-2xl border border-rose-500/50 bg-slate-950/95 p-5 text-center shadow-2xl backdrop-blur-md">
+          <div className="text-sm font-extrabold text-white">
+            Nessun immobile con questi filtri
+          </div>
+          <p className="mt-1 text-xs text-slate-400">
+            La combinazione selezionata ha restituito 0 risultati sui {totalUnfilteredCount} immobili attivi.
+          </p>
+          <button
+            onClick={onResetFilters}
+            className="mt-3 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
+          >
+            Azzera Filtri e Mostra Tutti ({totalUnfilteredCount})
+          </button>
+        </div>
+      )}
+
+      {/* Floating Mobile Pill at Bottom Right to open Filtered List directly from Map */}
+      {listings.length > 0 && listings.length < totalUnfilteredCount && onSwitchToList && (
+        <button
+          onClick={onSwitchToList}
+          className="pointer-events-auto absolute bottom-4 left-3 z-[600] flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-xl sm:hidden"
+        >
+          📋 Apri Lista ({listings.length} filtrati)
+        </button>
+      )}
 
       {/* Active Distance Ruler Banner */}
       {measureMode && (

@@ -1,5 +1,5 @@
-import React from 'react';
-import { BellPlus, Filter, RotateCcw, Search, Star } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { BellPlus, Filter, List, Map as MapIcon, RotateCcw, Search, Star } from 'lucide-react';
 import {
   ALERT_TAXONOMY,
   FEATURE_TAGS,
@@ -14,6 +14,7 @@ import {
 import {
   AlertType,
   CrmStage,
+  EnrichedListing,
   FeatureTag,
   FilterState,
   PropertyCategory,
@@ -27,10 +28,14 @@ import { CRM_STAGES } from '../utils/financeEngine';
 
 interface FilterSidebarProps {
   filters: FilterState;
+  allListings: EnrichedListing[];
   municipalities: string[];
   totalCount: number;
   filteredCount: number;
   favoritesCount: number;
+  isMobileDrawer?: boolean;
+  onApplyViewMap?: () => void;
+  onApplyViewList?: () => void;
   onChange: (next: FilterState) => void;
   onReset: () => void;
   onSaveAsAlertRule: () => void;
@@ -42,10 +47,14 @@ function toggleInArray<T>(arr: T[], value: T): T[] {
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   filters,
+  allListings,
   municipalities,
   totalCount,
   filteredCount,
   favoritesCount,
+  isMobileDrawer = false,
+  onApplyViewMap,
+  onApplyViewList,
   onChange,
   onReset,
   onSaveAsAlertRule,
@@ -54,14 +63,41 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
     onChange({ ...filters, [key]: val });
   };
 
+  // Precompute real counts across allListings so user never clicks a 0-result chip blindly
+  const counts = useMemo(() => {
+    const byProv: Record<string, number> = {};
+    const byProvider: Record<string, number> = {};
+    const byCat: Record<string, number> = {};
+    const byAlert: Record<string, number> = {};
+
+    for (const item of allListings) {
+      byProv[item.province] = (byProv[item.province] || 0) + 1;
+      byCat[item.category] = (byCat[item.category] || 0) + 1;
+
+      const provSet = new Set([item.primaryProvider, ...item.providers.map((p) => p.provider)]);
+      provSet.forEach((p) => {
+        byProvider[p] = (byProvider[p] || 0) + 1;
+      });
+
+      const aTypes = new Set(item.alerts.map((a) => a.type));
+      aTypes.forEach((t) => {
+        byAlert[t] = (byAlert[t] || 0) + 1;
+      });
+      if (aTypes.has('strong_drop') || aTypes.has('price_drop')) {
+        byAlert.any_drop = (byAlert.any_drop || 0) + 1;
+      }
+    }
+    return { byProv, byProvider, byCat, byAlert };
+  }, [allListings]);
+
   const quickAlerts: AlertType[] = [
-    'strong_drop',
-    'price_drop',
-    'cross_provider_diff',
     'below_zone_avg',
     'auction_deadline',
-    'stale_negotiable',
+    'price_drop',
+    'strong_drop',
+    'cross_provider_diff',
     'new_listing',
+    'stale_negotiable',
   ];
 
   return (
@@ -71,16 +107,22 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-amber-400" />
           <h2 className="text-sm font-bold text-white">Tassonomia & Filtri</h2>
-          <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-300">
+          <span
+            className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+              filteredCount > 0
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-rose-500/20 text-rose-300'
+            }`}
+          >
             {filteredCount}/{totalCount}
           </span>
         </div>
         <button
           onClick={onReset}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white"
           title="Azzera tutti i filtri"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3.5 w-3.5 text-amber-400" />
           Reset
         </button>
       </div>
@@ -95,7 +137,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               type="text"
               value={filters.search}
               onChange={(e) => update('search', e.target.value)}
-              placeholder="Cerca Trani, Lecce, Otranto, pajara, porto..."
+              placeholder="Cerca Trani, Lecce, Otranto, trullo, vista mare..."
               className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
             />
           </div>
@@ -127,7 +169,9 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           <div className="flex items-center gap-2">
             <select
               value={filters.crmStage}
-              onChange={(e) => update('crmStage', e.target.value as CrmStage | 'all' | 'active_pipeline')}
+              onChange={(e) =>
+                update('crmStage', e.target.value as CrmStage | 'all' | 'active_pipeline')
+              }
               className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200 focus:border-amber-500 focus:outline-none"
             >
               <option value="all">Pipeline CRM: Tutti gli stati</option>
@@ -143,43 +187,17 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </div>
         </div>
 
-        {/* Alert Signal Filter */}
-        <div>
-          <label className="mb-2 block font-semibold uppercase tracking-wider text-slate-400">
-            Segnali & Alert Prezzo
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {quickAlerts.map((al) => {
-              const active = filters.alertFilters.includes(al);
-              const meta = ALERT_TAXONOMY[al];
-              return (
-                <button
-                  key={al}
-                  onClick={() => update('alertFilters', toggleInArray(filters.alertFilters, al))}
-                  className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
-                    active
-                      ? meta.colorClass
-                      : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                  }`}
-                  title={meta.description}
-                >
-                  {meta.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Geographic Taxonomy: 7 Macrozone Puglia & 6 Province */}
         <div className="space-y-2.5">
           <label className="block font-semibold uppercase tracking-wider text-slate-400">
             Macrozone & Province Puglia
           </label>
 
-          {/* Quick Province Pills (FG, BT, BA, BR, TA, LE) */}
-          <div className="flex flex-wrap gap-1">
+          {/* Quick Province Pills (FG, BT, BA, BR, TA, LE) with counts */}
+          <div className="flex flex-wrap gap-1.5">
             {PUGLIA_PROVINCES.map((prov) => {
               const active = filters.provinces.includes(prov.id);
+              const cnt = counts.byProv[prov.id] || 0;
               return (
                 <button
                   key={prov.id}
@@ -188,12 +206,12 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                   }
                   className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
                     active
-                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
-                      : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                      ? 'border-amber-500 bg-amber-500 text-slate-950'
+                      : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
                   }`}
                   title={prov.name}
                 >
-                  {prov.id}
+                  {prov.id} <span className="opacity-75">({cnt})</span>
                 </button>
               );
             })}
@@ -220,7 +238,13 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
 
           <select
             value={filters.subZone}
-            onChange={(e) => update('subZone', e.target.value as SubZoneArea | 'all')}
+            onChange={(e) =>
+              onChange({
+                ...filters,
+                subZone: e.target.value as SubZoneArea | 'all',
+                municipality: '',
+              })
+            }
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
           >
             <option value="all">Tutte le Sub-Zone (Costa / Entroterra)</option>
@@ -239,7 +263,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               onChange={(e) => update('municipality', e.target.value)}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
             >
-              <option value="">Tutti i Comuni</option>
+              <option value="">Tutti i Comuni ({municipalities.length})</option>
               {municipalities.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -307,33 +331,38 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </div>
         </div>
 
-        {/* Multi-Provider Filter */}
+        {/* Alert Signal Filter with Live Counts */}
         <div>
           <label className="mb-2 block font-semibold uppercase tracking-wider text-slate-400">
-            Provider Monitorati
+            Segnali & Alert Prezzo
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(PROVIDERS) as ProviderId[]).map((pid) => {
-              const p = PROVIDERS[pid];
-              const active = filters.providers.includes(pid);
+            {quickAlerts.map((al) => {
+              const active = filters.alertFilters.includes(al);
+              const meta = ALERT_TAXONOMY[al];
+              const cnt =
+                al === 'price_drop' ? counts.byAlert.any_drop || 0 : counts.byAlert[al] || 0;
               return (
                 <button
-                  key={pid}
-                  onClick={() => update('providers', toggleInArray(filters.providers, pid))}
+                  key={al}
+                  onClick={() => update('alertFilters', toggleInArray(filters.alertFilters, al))}
                   className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
                     active
-                      ? p.badgeClass
-                      : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                      ? meta.colorClass + ' ring-1 ring-white/30'
+                      : cnt === 0
+                      ? 'border-slate-800/60 bg-slate-950/40 text-slate-600'
+                      : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
                   }`}
+                  title={meta.description}
                 >
-                  {p.short}
+                  {al === 'auction_deadline' ? '⚖️ Aste' : meta.shortLabel} ({cnt})
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Property Categories */}
+        {/* Property Categories with Live Counts */}
         <div>
           <label className="mb-2 block font-semibold uppercase tracking-wider text-slate-400">
             Tipologia Immobile Pugliese
@@ -342,13 +371,14 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             {(Object.keys(PROPERTY_CATEGORIES) as PropertyCategory[]).map((cat) => {
               const meta = PROPERTY_CATEGORIES[cat];
               const active = filters.categories.includes(cat);
+              const cnt = counts.byCat[cat] || 0;
               return (
                 <button
                   key={cat}
                   onClick={() => update('categories', toggleInArray(filters.categories, cat))}
                   className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition ${
                     active
-                      ? 'border-sky-500/50 bg-sky-500/15 text-sky-200'
+                      ? 'border-sky-500/60 bg-sky-500/20 font-bold text-sky-200'
                       : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
                   }`}
                 >
@@ -356,6 +386,38 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                     <span className="mr-1.5">{meta.icon}</span>
                     {meta.label}
                   </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                    {cnt}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Multi-Provider Filter with Live Counts */}
+        <div>
+          <label className="mb-2 block font-semibold uppercase tracking-wider text-slate-400">
+            Provider Monitorati
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(PROVIDERS) as ProviderId[]).map((pid) => {
+              const p = PROVIDERS[pid];
+              const active = filters.providers.includes(pid);
+              const cnt = counts.byProvider[pid] || 0;
+              return (
+                <button
+                  key={pid}
+                  onClick={() => update('providers', toggleInArray(filters.providers, pid))}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? p.badgeClass + ' ring-1 ring-white/30'
+                      : cnt === 0
+                      ? 'border-slate-800/50 bg-slate-950/40 text-slate-600'
+                      : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                  }`}
+                >
+                  {p.short} ({cnt})
                 </button>
               );
             })}
@@ -408,7 +470,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         {/* Must-Have Features */}
         <div>
           <label className="mb-2 block font-semibold uppercase tracking-wider text-slate-400">
-            Dotazioni Chiave (AND)
+            Dotazioni Chiave
           </label>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(FEATURE_TAGS) as FeatureTag[]).map((ft) => {
@@ -431,11 +493,33 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         </div>
       </div>
 
-      {/* Footer CTA: Save current filter as Telegram Alert Rule */}
-      <div className="border-t border-slate-800 bg-slate-950/70 p-3">
+      {/* Footer CTAs: on Mobile show big "Vedi su Mappa" + "Vedi Lista" right at the bottom! */}
+      <div className="space-y-2 border-t border-slate-800 bg-slate-950/90 p-3">
+        {isMobileDrawer && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={onApplyViewMap}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg hover:bg-emerald-400"
+            >
+              <MapIcon className="h-4 w-4" />
+              Mappa ({filteredCount})
+            </button>
+            <button
+              onClick={onApplyViewList}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-400"
+            >
+              <List className="h-4 w-4" />
+              Vedi Lista ({filteredCount})
+            </button>
+          </div>
+        )}
         <button
           onClick={onSaveAsAlertRule}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/10 transition hover:brightness-110"
+          className={`flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
+            isMobileDrawer
+              ? 'border border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+              : 'bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 text-slate-950 shadow-lg hover:brightness-110'
+          }`}
         >
           <BellPlus className="h-4 w-4" />
           Salva Filtro come Alert Telegram

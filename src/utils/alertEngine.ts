@@ -96,7 +96,7 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     const daysToAuction = Math.ceil(
       (new Date(listing.auctionDate).getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24)
     );
-    if (daysToAuction >= 0 && daysToAuction <= 40) {
+    if (daysToAuction >= 0 && daysToAuction <= 60) {
       alerts.push({
         type: 'auction_deadline',
         severity: daysToAuction <= 15 ? 'critical' : 'high',
@@ -104,6 +104,13 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
         detail: `Data vendita: ${formatDateIt(listing.auctionDate)}`,
       });
     }
+  } else if (listing.category === 'asta_opportunita') {
+    alerts.push({
+      type: 'auction_deadline',
+      severity: 'high',
+      label: '⚖️ Asta Giudiziaria',
+      detail: 'Procedura d’asta attiva con base d’offerta scontata',
+    });
   }
 
   if (listing.isBackOnMarket) {

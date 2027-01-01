@@ -216,6 +216,7 @@ export function App() {
   });
 
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [mapFitTrigger, setMapFitTrigger] = useState<number>(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('map');
   const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
@@ -594,9 +595,30 @@ export function App() {
   };
 
   const selectedListing = useMemo(
-    () => enrichedListings.find((l) => l.id === selectedId) || null,
-    [enrichedListings, selectedId]
+    () => filteredListings.find((l) => l.id === selectedId) || null,
+    [filteredListings, selectedId]
   );
+
+  const activeFiltersCount = useMemo(() => {
+    let n = 0;
+    if (filters.search.trim()) n++;
+    if (filters.macroArea !== 'all') n++;
+    if (filters.provinces.length > 0) n += filters.provinces.length;
+    if (filters.subZone !== 'all') n++;
+    if (filters.municipality) n++;
+    if (filters.providers.length > 0) n += filters.providers.length;
+    if (filters.categories.length > 0) n += filters.categories.length;
+    if (filters.conditions.length > 0) n += filters.conditions.length;
+    if (filters.strategies.length > 0) n += filters.strategies.length;
+    if (filters.features.length > 0) n += filters.features.length;
+    if (filters.alertFilters.length > 0) n += filters.alertFilters.length;
+    if (filters.crmStage !== 'all') n++;
+    if (filters.minPrice !== '' || filters.maxPrice !== '') n++;
+    if (filters.maxEurSqm !== '' || filters.minSqm !== '' || filters.maxSeaDistanceKm !== '') n++;
+    if (filters.onlyWithAlerts) n++;
+    if (filters.onlyFavorites) n++;
+    return n;
+  }, [filters]);
 
   const municipalities = useMemo(() => {
     const pool =
@@ -911,12 +933,19 @@ export function App() {
           {/* Mobile View Toggle + Filters Button */}
           <div className="flex items-center gap-1.5 lg:hidden">
             <button
-              onClick={() => setShowMobileFilters(true)}
-              className="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-300"
+              onClick={() => {
+                setSelectedId(null);
+                setShowMobileFilters(true);
+              }}
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${
+                activeFiltersCount > 0
+                  ? 'border-amber-500 bg-amber-500 text-slate-950'
+                  : 'border-slate-700 bg-slate-900 text-amber-300'
+              }`}
               title="Apri Tassonomia e Filtri"
             >
               <Filter className="h-3.5 w-3.5" />
-              <span>Filtri</span>
+              <span>Filtri{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
             </button>
             <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5">
               <button
@@ -1028,6 +1057,45 @@ export function App() {
         </div>
       )}
 
+      {/* Active Filters Summary Bar (instant feedback + 1-tap switch between Mappa, Lista, Reset) */}
+      {activeFiltersCount > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs">
+          <div className="flex items-center gap-2 text-amber-200">
+            <Filter className="h-3.5 w-3.5 text-amber-400" />
+            <span>
+              <strong>{filteredListings.length}</strong> immobili trovati ({activeFiltersCount}{' '}
+              {activeFiltersCount === 1 ? 'filtro attivo' : 'filtri attivi'})
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                setMobileView('map');
+                setMapFitTrigger((n) => n + 1);
+              }}
+              className="rounded-lg bg-slate-900 px-2.5 py-1 font-bold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-slate-800 lg:hidden"
+            >
+              🗺️ Mappa
+            </button>
+            <button
+              onClick={() => setMobileView('list')}
+              className="rounded-lg bg-amber-500 px-2.5 py-1 font-extrabold text-slate-950 hover:bg-amber-400 lg:hidden"
+            >
+              📋 Lista ({filteredListings.length})
+            </button>
+            <button
+              onClick={() => {
+                setFilters(INITIAL_FILTERS);
+                setSelectedId(null);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              ✕ Reset
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-[1400] flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
@@ -1036,28 +1104,49 @@ export function App() {
         </div>
       )}
 
-      {/* Mobile Filters Slide-Over Drawer */}
+      {/* Mobile Filters Slide-Over Drawer (with safe-app-shell so top bar is never behind phone status bar!) */}
       {showMobileFilters && (
-        <div className="fixed inset-0 z-[1300] flex flex-col bg-slate-950/90 p-3 backdrop-blur-sm lg:hidden">
-          <div className="mb-2 flex items-center justify-between px-1">
+        <div className="safe-app-shell fixed inset-0 z-[1300] flex flex-col bg-slate-950/95 p-3 backdrop-blur-md lg:hidden">
+          <div className="mb-2 flex items-center justify-between px-1 pt-1">
             <span className="text-sm font-bold text-white">Tassonomia & Filtri Puglia</span>
             <button
-              onClick={() => setShowMobileFilters(false)}
-              className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950"
+              onClick={() => {
+                setShowMobileFilters(false);
+                setMapFitTrigger((n) => n + 1);
+              }}
+              className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950"
             >
               <X className="h-3.5 w-3.5" />
-              Mostra {filteredListings.length} risultati
+              Chiudi ({filteredListings.length})
             </button>
           </div>
           <div className="flex-1 overflow-hidden">
             <FilterSidebar
               filters={filters}
+              allListings={enrichedListings}
               municipalities={municipalities}
               totalCount={enrichedListings.length}
               filteredCount={filteredListings.length}
               favoritesCount={favorites.size}
-              onChange={setFilters}
-              onReset={() => setFilters(INITIAL_FILTERS)}
+              isMobileDrawer={true}
+              onApplyViewMap={() => {
+                setShowMobileFilters(false);
+                setSelectedId(null);
+                setMobileView('map');
+                setMapFitTrigger((n) => n + 1);
+              }}
+              onApplyViewList={() => {
+                setShowMobileFilters(false);
+                setSelectedId(null);
+                setMobileView('list');
+              }}
+              onChange={(next) => {
+                setFilters(next);
+              }}
+              onReset={() => {
+                setFilters(INITIAL_FILTERS);
+                setSelectedId(null);
+              }}
               onSaveAsAlertRule={() => {
                 setShowMobileFilters(false);
                 handleSaveFilterAsRule();
@@ -1122,12 +1211,19 @@ export function App() {
         <div className="hidden h-full overflow-hidden lg:col-span-3 lg:block">
           <FilterSidebar
             filters={filters}
+            allListings={enrichedListings}
             municipalities={municipalities}
             totalCount={enrichedListings.length}
             filteredCount={filteredListings.length}
             favoritesCount={favorites.size}
-            onChange={setFilters}
-            onReset={() => setFilters(INITIAL_FILTERS)}
+            onChange={(next) => {
+              setFilters(next);
+              setMapFitTrigger((n) => n + 1);
+            }}
+            onReset={() => {
+              setFilters(INITIAL_FILTERS);
+              setSelectedId(null);
+            }}
             onSaveAsAlertRule={handleSaveFilterAsRule}
           />
         </div>
@@ -1140,12 +1236,19 @@ export function App() {
         >
           <PugliaMap
             listings={filteredListings}
+            totalUnfilteredCount={enrichedListings.length}
+            fitTrigger={mapFitTrigger}
             selectedId={selectedId}
             activeMacroArea={filters.macroArea}
             onSelectListing={(item) => setSelectedId(item.id)}
             onSelectMacroPreset={(area: MacroAreaId | 'all') =>
               setFilters({ ...filters, macroArea: area, subZone: 'all', municipality: '' })
             }
+            onResetFilters={() => {
+              setFilters(INITIAL_FILTERS);
+              setSelectedId(null);
+            }}
+            onSwitchToList={() => setMobileView('list')}
             onNotify={notifyToast}
           />
         </div>
@@ -1449,12 +1552,6 @@ export function App() {
         isOpen={showAppModal}
         installPrompt={installPrompt}
         isStandalone={isStandalone}
-        isNativeAndroid={isNativeAndroid}
-        nativeInfo={nativeInfo}
-        latestRelease={latestRelease}
-        autoUpdateApk={autoUpdateApk}
-        isCheckingUpdate={isCheckingUpdate}
-        updateProgressPct={updateProgressPct}
         lastHourlySyncLabel={lastHourlySyncLabel}
         onClose={() => setShowAppModal(false)}
         onTriggerPwaInstall={async () => {
@@ -1465,16 +1562,6 @@ export function App() {
             setInstallPrompt(null);
             setShowAppModal(false);
             notifyToast('📲 App Puglia Radar installata!');
-          }
-        }}
-        onToggleAutoUpdateApk={(val) => {
-          setAutoUpdateApk(val);
-          localStorage.setItem('phr_auto_update_apk', String(val));
-        }}
-        onCheckAndUpdateNow={async () => {
-          await checkForApkUpdates(true);
-          if (!updateAvailable) {
-            notifyToast('✅ Puglia Radar è già all’ultima versione disponibile!');
           }
         }}
         onRefreshListingsNow={() => loadLiveListings(true)}
