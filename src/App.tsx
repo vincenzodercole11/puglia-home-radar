@@ -53,6 +53,7 @@ import {
   TelegramReminder,
 } from './types';
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
+import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
 import { sendLocalPwaNotification } from './utils/pwaPush';
 import {
   detectProviderFromUrl,
@@ -595,8 +596,8 @@ export function App() {
   };
 
   const selectedListing = useMemo(
-    () => filteredListings.find((l) => l.id === selectedId) || null,
-    [filteredListings, selectedId]
+    () => enrichedListings.find((l) => l.id === selectedId) || null,
+    [enrichedListings, selectedId]
   );
 
   const activeFiltersCount = useMemo(() => {
@@ -1179,9 +1180,9 @@ export function App() {
         </div>
       )}
 
-      {/* Mobile Fullscreen Selected Listing Sheet when in Map view */}
-      {selectedListing && mobileView === 'map' && (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-[1100] p-2.5 lg:hidden">
+      {/* Unified Mobile Fullscreen Selected Listing Sheet (opens reliably from Map, Split, AND List!) */}
+      {selectedListing && (
+        <div className="safe-app-shell fixed inset-0 z-[1250] flex flex-col bg-slate-950/95 p-2.5 backdrop-blur-md lg:hidden">
           <ListingDetailDrawer
             listing={selectedListing}
             isFavorite={favorites.has(selectedListing.id)}
@@ -1260,24 +1261,26 @@ export function App() {
           } lg:col-span-4`}
         >
           {selectedListing ? (
-            <ListingDetailDrawer
-              listing={selectedListing}
-              isFavorite={favorites.has(selectedListing.id)}
-              isCompared={compareIds.includes(selectedListing.id)}
-              userMeta={userMetaMap[selectedListing.id]}
-              onClose={() => setSelectedId(null)}
-              onToggleFavorite={toggleFavorite}
-              onToggleCompare={handleToggleCompare}
-              onUpdateUserMeta={handleUpdateUserMeta}
-              onCreateReminder={(item) => {
-                setReminderSeedListing(item);
-                setShowTelegramModal(true);
-              }}
-              onSendTelegramNow={handleSendListingTelegram}
-              onRecordPriceUpdate={handleRecordPriceUpdate}
-            />
-          ) : (
-            <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/95 shadow-xl">
+            <div className="hidden h-full lg:block">
+              <ListingDetailDrawer
+                listing={selectedListing}
+                isFavorite={favorites.has(selectedListing.id)}
+                isCompared={compareIds.includes(selectedListing.id)}
+                userMeta={userMetaMap[selectedListing.id]}
+                onClose={() => setSelectedId(null)}
+                onToggleFavorite={toggleFavorite}
+                onToggleCompare={handleToggleCompare}
+                onUpdateUserMeta={handleUpdateUserMeta}
+                onCreateReminder={(item) => {
+                  setReminderSeedListing(item);
+                  setShowTelegramModal(true);
+                }}
+                onSendTelegramNow={handleSendListingTelegram}
+                onRecordPriceUpdate={handleRecordPriceUpdate}
+              />
+            </div>
+          ) : null}
+          <div className={`flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/95 shadow-xl ${selectedListing ? 'lg:hidden' : ''}`}>
               {/* Feed Header & Sorting */}
               <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
                 <div>
@@ -1439,10 +1442,10 @@ export function App() {
                             </button>
                             {bestProvider && (
                               <a
-                                href={safeExternalUrl(bestProvider.url)}
+                                href={normalizeExternalUrl(bestProvider.url)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
+                                onClick={(e) => handleExternalLinkClick(e, bestProvider.url)}
                                 className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${PROVIDERS[bestProvider.provider].badgeClass}`}
                               >
                                 Apri {PROVIDERS[bestProvider.provider].short}
@@ -1471,7 +1474,6 @@ export function App() {
                 )}
               </div>
             </div>
-          )}
         </div>
       </main>
 

@@ -26,6 +26,7 @@ import {
 } from '../data/taxonomy';
 import { CrmStage, EnrichedListing, ListingUserMeta } from '../types';
 import { formatDateIt, formatEur } from '../utils/alertEngine';
+import { handleExternalLinkClick, normalizeExternalUrl } from '../utils/openExternal';
 import {
   calculateDetailedSimulation,
   computeQuickFinancials,
@@ -109,7 +110,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
 
   const quickFin = computeQuickFinancials(listing);
   const bestOffer = [...listing.providers].sort((a, b) => a.price - b.price)[0];
-  const primaryHref = safeHref(bestOffer?.url);
+  const primaryHref = normalizeExternalUrl(bestOffer?.url);
 
   const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${listing.lat},${listing.lng}`;
   const googleMapsNavUrl = `https://www.google.com/maps/search/?api=1&query=${listing.lat},${listing.lng}`;
@@ -282,6 +283,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                 href={primaryHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => handleExternalLinkClick(e, primaryHref)}
                 className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-400"
               >
                 Apri su {bestOffer ? PROVIDERS[bestOffer.provider].short : 'Portale'}{' '}
@@ -355,6 +357,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               href={primaryHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => handleExternalLinkClick(e, primaryHref)}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:brightness-110"
             >
               <ExternalLink className="h-4 w-4" />
@@ -368,6 +371,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               href={streetViewUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => handleExternalLinkClick(e, streetViewUrl)}
               className="flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-[11px] font-bold text-amber-300 hover:border-amber-500/50"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -377,6 +381,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               href={googleMapsNavUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => handleExternalLinkClick(e, googleMapsNavUrl)}
               className="flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-[11px] font-bold text-sky-300 hover:border-sky-500/50"
             >
               <Navigation className="h-3.5 w-3.5" />
@@ -491,9 +496,10 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                   return (
                     <a
                       key={`${po.provider}-${idx}`}
-                      href={safeHref(po.url)}
+                      href={normalizeExternalUrl(po.url)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => handleExternalLinkClick(e, po.url)}
                       className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 transition hover:border-amber-500/60"
                     >
                       <div>
@@ -532,6 +538,17 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                     .replace(/\s+/g, '-')}/?prezzoMassimo=${Math.ceil((listing.currentPrice * 1.15) / 10000) * 10000}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) =>
+                    handleExternalLinkClick(
+                      e,
+                      `https://www.immobiliare.it/vendita-case/${listing.municipality
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .replace(/['’]/g, '-')
+                        .replace(/\s+/g, '-')}/?prezzoMassimo=${Math.ceil((listing.currentPrice * 1.15) / 10000) * 10000}`
+                    )
+                  }
                   className="flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20"
                 >
                   Immobiliare.it ({listing.municipality}) <ExternalLink className="h-3 w-3" />
@@ -542,6 +559,14 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) =>
+                    handleExternalLinkClick(
+                      e,
+                      `https://www.google.com/search?q=${encodeURIComponent(
+                        `site:idealista.it vendita case ${listing.municipality} ${listing.sqm} mq`
+                      )}`
+                    )
+                  }
                   className="flex items-center gap-1 rounded-lg border border-lime-500/30 bg-lime-500/10 px-2 py-1 text-[11px] font-semibold text-lime-300 hover:bg-lime-500/20"
                 >
                   Idealista ({listing.municipality}) <ExternalLink className="h-3 w-3" />
@@ -550,6 +575,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                   href="https://pvp.giustizia.it/pvp/"
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => handleExternalLinkClick(e, 'https://pvp.giustizia.it/pvp/')}
                   className="flex items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-1 text-[11px] font-semibold text-purple-300 hover:bg-purple-500/20"
                 >
                   Portale Aste PVP <ExternalLink className="h-3 w-3" />
@@ -977,6 +1003,12 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                 href={`https://wa.me/?text=${encodeURIComponent(negotiationScript)}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) =>
+                  handleExternalLinkClick(
+                    e,
+                    `https://wa.me/?text=${encodeURIComponent(negotiationScript)}`
+                  )
+                }
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 font-bold text-slate-950 hover:bg-emerald-400"
               >
                 <MessageCircle className="h-3.5 w-3.5" />

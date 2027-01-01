@@ -4,6 +4,7 @@ import { PROPERTY_CONDITIONS, PROVIDERS } from '../data/taxonomy';
 import { EnrichedListing } from '../types';
 import { formatEur } from '../utils/alertEngine';
 import { computeQuickFinancials } from '../utils/financeEngine';
+import { handleExternalLinkClick, normalizeExternalUrl } from '../utils/openExternal';
 
 interface CompareModalProps {
   isOpen: boolean;
@@ -255,9 +256,10 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                     <td key={it.id} className="p-2.5">
                       {best && (
                         <a
-                          href={best.url}
+                          href={normalizeExternalUrl(best.url)}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => handleExternalLinkClick(e, best.url)}
                           className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-amber-400"
                         >
                           Apri {PROVIDERS[best.provider].short} <ExternalLink className="h-3 w-3" />
