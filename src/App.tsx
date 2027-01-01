@@ -11,6 +11,7 @@ import {
   Plus,
   Radar,
   Send,
+  Smartphone,
   Star,
   TrendingDown,
   X,
@@ -18,6 +19,7 @@ import {
 import { AddListingModal } from './components/AddListingModal';
 import { FilterSidebar } from './components/FilterSidebar';
 import { ListingDetailDrawer } from './components/ListingDetailDrawer';
+import { BeforeInstallPromptEvent, MobileAppModal } from './components/MobileAppModal';
 import { PugliaMap } from './components/PugliaMap';
 import { TelegramCenterModal } from './components/TelegramCenterModal';
 import {
@@ -192,7 +194,25 @@ export function App() {
   const [showTelegramModal, setShowTelegramModal] = useState<boolean>(false);
   const [reminderSeedListing, setReminderSeedListing] = useState<EnrichedListing | null>(null);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [showAppModal, setShowAppModal] = useState<boolean>(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+      (window.location.hostname === 'localhost' && !window.location.port);
+    setIsStandalone(standalone);
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
 
   const notifyToast = (msg: string) => {
     setToast(msg);
@@ -201,18 +221,35 @@ export function App() {
     }, 4500);
   };
 
-  // Load static JSON data with cache-busting so GitHub Pages CDN never serves stale links
+  // Load live JSON data: inside Capacitor native app fetch live GitHub Pages feed first (fallback to local bundle offline)
   useEffect(() => {
     const bust = `v=${Date.now()}`;
-    fetch(`./data/listings.json?${bust}`, { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((data: PropertyListing[]) => {
-        setBaseListings(data);
+    const isNativeContainer =
+      window.location.protocol === 'capacitor:' ||
+      (window.location.hostname === 'localhost' && !window.location.port);
+    const remoteBase = 'https://vincenzodercole11.github.io/puglia-home-radar';
+    const primaryListingsUrl = isNativeContainer
+      ? `${remoteBase}/data/listings.json?${bust}`
+      : `./data/listings.json?${bust}`;
+
+    fetch(primaryListingsUrl, { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error('fallback');
+        return r.json();
       })
-      .catch(() => {});
+      .then((data: PropertyListing[]) => setBaseListings(data))
+      .catch(() => {
+        fetch('./data/listings.json')
+          .then((r) => r.json())
+          .then((data: PropertyListing[]) => setBaseListings(data))
+          .catch(() => {});
+      });
 
     if (reminders.length === 0) {
-      fetch(`./data/reminders.json?${bust}`, { cache: 'no-store' })
+      const primaryRemUrl = isNativeContainer
+        ? `${remoteBase}/data/reminders.json?${bust}`
+        : `./data/reminders.json?${bust}`;
+      fetch(primaryRemUrl, { cache: 'no-store' })
         .then((r) => r.json())
         .then((data: TelegramReminder[]) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -223,13 +260,19 @@ export function App() {
     }
   }, []);
 
-  // Handle Bookmarklet URL query parameters (?import_url=...)
+  // Handle Bookmarklet & Android Native Share Sheet / PWA Share Target (?import_url=... or ?import_text=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const importUrl = params.get('import_url');
+    const rawUrlParam = params.get('import_url') || '';
+    const rawTextParam = params.get('import_text') || '';
+    const extractedFromText = (rawTextParam.match(/https?:\/\/[^\s"'<>]+/i) || [])[0] || '';
+    const importUrl = rawUrlParam.startsWith('http') ? rawUrlParam : extractedFromText;
     if (!importUrl) return;
 
-    const importTitle = params.get('import_title') || 'Immobile importato da Bookmarklet';
+    const importTitle =
+      params.get('import_title') ||
+      rawTextParam.replace(/https?:\/\/[^\s]+/g, '').trim() ||
+      'Immobile condiviso da App';
     const importPrice = Number(params.get('import_price')) || 175000;
     const importSqm = Number(params.get('import_sqm')) || 90;
     const city = inferMunicipalityFromText(`${importUrl} ${importTitle}`);
@@ -564,7 +607,7 @@ export function App() {
   const pendingRemindersCount = reminders.filter((r) => !r.sent).length;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="safe-app-shell flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Top Navbar */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/95 px-4 py-2.5">
         <div className="flex items-center gap-3">
@@ -574,7 +617,7 @@ export function App() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
-                Puglia Home Radar
+                Puglia Radar
               </h1>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
@@ -663,6 +706,15 @@ export function App() {
               </button>
             </div>
           </div>
+
+          <button
+            onClick={() => setShowAppModal(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+            title="Installa App Android / iPhone o scarica APK"
+          >
+            <Smartphone className="h-4 w-4 text-emerald-400" />
+            <span className="hidden md:inline">App Mobile</span>
+          </button>
 
           <button
             onClick={() => setShowAddModal(true)}
@@ -1028,6 +1080,22 @@ export function App() {
         onImportJson={(imported) => {
           setCustomListings(imported);
           notifyToast(`Importati ${imported.length} immobili nel Radar!`);
+        }}
+      />
+      <MobileAppModal
+        isOpen={showAppModal}
+        installPrompt={installPrompt}
+        isStandalone={isStandalone}
+        onClose={() => setShowAppModal(false)}
+        onTriggerPwaInstall={async () => {
+          if (!installPrompt) return;
+          await installPrompt.prompt();
+          const choice = await installPrompt.userChoice;
+          if (choice.outcome === 'accepted') {
+            setInstallPrompt(null);
+            setShowAppModal(false);
+            notifyToast('📲 App Puglia Radar installata!');
+          }
         }}
       />
     </div>

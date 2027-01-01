@@ -1,0 +1,8 @@
+{
+  "appId": "it.pugliaradar.app",
+  "appName": "Puglia Radar",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
