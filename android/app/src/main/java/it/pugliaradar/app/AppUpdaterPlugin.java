@@ -47,6 +47,25 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openUrl(PluginCall call) {
+        String urlStr = call.getString("url");
+        if (urlStr == null || urlStr.isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+        try {
+            Intent openIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(urlStr));
+            openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(openIntent);
+            JSObject ret = new JSObject();
+            ret.put("opened", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Failed to open url: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
     public void openInstallPermissionSettings(PluginCall call) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent intent = new Intent(

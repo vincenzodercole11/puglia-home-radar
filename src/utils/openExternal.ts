@@ -1,5 +1,6 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
+import { AppUpdater } from './appUpdater';
 
 export function normalizeExternalUrl(raw?: string): string {
   if (!raw) return '#';
@@ -11,11 +12,10 @@ export function normalizeExternalUrl(raw?: string): string {
 }
 
 /**
- * Reliable external URL opener across:
- * - Android In-App WebViews (`; wv)`), Telegram/Chat in-app browsers where `target="_blank"` is silently ignored
- * - iOS Standalone PWA & In-App WebViews
- * - Capacitor Native WebView
- * - Standard Desktop & Mobile Chrome / Safari
+ * Universal external URL handler:
+ * - On Native Capacitor Android APK: launches real Android Intent.ACTION_VIEW directly via AppUpdater.openUrl()
+ * - On In-App Android/iOS WebViews (; wv)): navigates top window directly (since <a target="_blank"> is disabled in system WebViews)
+ * - On normal Chrome / Safari / Installed PWA: lets the native <a href="..." target="_blank" rel="noopener noreferrer"> work untouched!
  */
 export function handleExternalLinkClick(
   e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
@@ -28,24 +28,27 @@ export function handleExternalLinkClick(
     return;
   }
 
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
-  const isAndroidWebView = /;\s*wv\)|\bVersion\/\d+\.\d+\s+Chrome\/[^\s]+\s+Mobile/i.test(ua);
-  const isIosWebView = /(iPhone|iPod|iPad)(?!.*Safari)/i.test(ua);
-  const isCapacitor = Capacitor.isNativePlatform();
+  if (Capacitor.isNativePlatform()) {
+    e.preventDefault();
+    AppUpdater.openUrl({ url }).catch(() => {
+      window.location.assign(url);
+    });
+    return;
+  }
 
-  // In WebViews / Capacitor, <a target="_blank"> is silently dropped because onCreateWindow is false.
-  // Navigating top-level frame opens external browser (in Capacitor) or loads the ad directly (with Back button support in WebViews).
-  if (isCapacitor || isAndroidWebView || isIosWebView) {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const isAndroidInAppWebView = /;\s*wv\)/i.test(ua);
+  const isIosInAppWebView = /(iPhone|iPod|iPad)(?!.*Safari)/i.test(ua) && !window.matchMedia('(display-mode: standalone)').matches;
+
+  if (isAndroidInAppWebView || isIosInAppWebView) {
     e.preventDefault();
     window.location.assign(url);
     return;
   }
 
-  // In regular browsers / installed PWAs, try window.open on click to guarantee popup isn't silently swallowed;
-  // fallback to location.assign if window.open returns null.
-  e.preventDefault();
-  const opened = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!opened) {
-    window.location.assign(url);
+  // Standard Chrome, Safari, and Standalone PWA: let native <a target="_blank"> open cleanly!
+  if (e.currentTarget.tagName !== 'A') {
+    e.preventDefault();
+    window.open(url, '_blank');
   }
 }

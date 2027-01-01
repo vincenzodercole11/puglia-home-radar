@@ -15,6 +15,7 @@ export interface DownloadProgressEvent {
 
 interface AppUpdaterPluginInterface {
   getAppInfo(): Promise<NativeAppInfo>;
+  openUrl(options: { url: string }): Promise<{ opened: boolean }>;
   openInstallPermissionSettings(): Promise<{ opened: boolean }>;
   downloadAndInstall(options: { url: string }): Promise<{ status: string }>;
   addListener(

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BellPlus, Filter, List, Map as MapIcon, RotateCcw, Search, Star } from 'lucide-react';
+import { BellPlus, Filter, List, Map as MapIcon, RotateCcw, Search, Star, X } from 'lucide-react';
 import {
   ALERT_TAXONOMY,
   FEATURE_TAGS,
@@ -134,13 +134,51 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={filters.search}
               onChange={(e) => update('search', e.target.value)}
-              placeholder="Cerca Trani, Lecce, Otranto, trullo, vista mare..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              placeholder="Cerca Dune Ioniche, Campomarino, Trani, Lecce, trullo..."
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-8 pr-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
             />
+            {filters.search && (
+              <button
+                type="button"
+                onClick={() => update('search', '')}
+                className="absolute right-2 top-1.5 rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                title="Cancella testo ricerca"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
+
+          {isMobileDrawer && filters.search.trim().length > 0 && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={onApplyViewMap}
+                className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500 px-2.5 py-2 text-xs font-extrabold text-slate-950 shadow"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                Mappa ({filteredCount})
+              </button>
+              <button
+                type="button"
+                onClick={onApplyViewList}
+                className="flex items-center justify-center gap-1 rounded-xl bg-amber-500 px-2.5 py-2 text-xs font-extrabold text-slate-950 shadow"
+              >
+                <List className="h-3.5 w-3.5" />
+                Lista ({filteredCount})
+              </button>
+            </div>
+          )}
 
           <div className="flex gap-2">
             <button
@@ -223,6 +261,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               onChange({
                 ...filters,
                 macroArea: e.target.value as FilterState['macroArea'],
+                provinces: [],
                 subZone: 'all',
                 municipality: '',
               })
@@ -242,6 +281,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               onChange({
                 ...filters,
                 subZone: e.target.value as SubZoneArea | 'all',
+                provinces: [],
                 municipality: '',
               })
             }
