@@ -1,0 +1,928 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDownRight,
+  Bell,
+  Building2,
+  CalendarClock,
+  ExternalLink,
+  List,
+  Map as MapIcon,
+  Plus,
+  Radar,
+  Send,
+  Star,
+  TrendingDown,
+} from 'lucide-react';
+import { AddListingModal } from './components/AddListingModal';
+import { FilterSidebar } from './components/FilterSidebar';
+import { ListingDetailDrawer } from './components/ListingDetailDrawer';
+import { PugliaMap } from './components/PugliaMap';
+import { TelegramCenterModal } from './components/TelegramCenterModal';
+import {
+  ALERT_TAXONOMY,
+  MUNICIPALITY_BENCHMARKS,
+  PROPERTY_CATEGORIES,
+  PROVIDERS,
+} from './data/taxonomy';
+import {
+  EnrichedListing,
+  FilterState,
+  MacroAreaId,
+  PropertyListing,
+  ProviderId,
+  SavedAlertRule,
+  TelegramConfig,
+  TelegramReminder,
+} from './types';
+import {
+  detectProviderFromUrl,
+  enrichListing,
+  filterAndSortListings,
+  formatEur,
+  inferCategoryFromText,
+  inferMunicipalityFromText,
+} from './utils/alertEngine';
+import {
+  formatDigestTelegramHtml,
+  formatListingTelegramHtml,
+  formatReminderTelegramHtml,
+  sendTelegramMessage,
+  syncFileToGitHubRepo,
+} from './utils/telegram';
+
+const INITIAL_FILTERS: FilterState = {
+  search: '',
+  macroArea: 'all',
+  subZone: 'all',
+  municipality: '',
+  providers: [],
+  categories: [],
+  conditions: [],
+  strategies: [],
+  features: [],
+  alertFilters: [],
+  minPrice: '',
+  maxPrice: '',
+  maxEurSqm: '',
+  minSqm: '',
+  minRooms: '',
+  maxSeaDistanceKm: '',
+  onlyWithAlerts: false,
+  onlyFavorites: false,
+  sortBy: 'deal_score',
+};
+
+const STORAGE_KEYS = {
+  customListings: 'phr_custom_listings_v1',
+  priceOverrides: 'phr_price_overrides_v1',
+  favorites: 'phr_favorites_v1',
+  reminders: 'phr_reminders_v1',
+  alertRules: 'phr_alert_rules_v1',
+  telegramCfg: 'phr_telegram_cfg_v1',
+};
+
+export function App() {
+  const [baseListings, setBaseListings] = useState<PropertyListing[]>([]);
+  const [customListings, setCustomListings] = useState<PropertyListing[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.customListings) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [favorites, setFavorites] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  const [reminders, setReminders] = useState<TelegramReminder[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.reminders);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [alertRules, setAlertRules] = useState<SavedAlertRule[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.alertRules);
+      return saved
+        ? JSON.parse(saved)
+        : [
+            {
+              id: 'rule-bat-1',
+              name: 'BAT Costa (Trani/Barletta/Bisceglie) · Ribassi o < 2.100 €/mq',
+              macroArea: 'bat',
+              municipality: '',
+              maxPrice: 260000,
+              maxEurSqm: 2100,
+              categories: [],
+              notifyTelegram: true,
+              active: true,
+            },
+            {
+              id: 'rule-salento-2',
+              name: 'Salento Mare & Borghi · Ribassi ≥ 8% entro 230k',
+              macroArea: 'salento',
+              municipality: '',
+              maxPrice: 230000,
+              minDropPct: 8,
+              categories: [],
+              notifyTelegram: true,
+              active: true,
+            },
+          ];
+    } catch {
+      return [];
+    }
+  });
+  const [telegramCfg, setTelegramCfg] = useState<TelegramConfig>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.telegramCfg);
+      return saved
+        ? JSON.parse(saved)
+        : {
+            botToken: '',
+            chatId: '',
+            autoNotifyDrops: true,
+            digestFrequency: 'daily',
+            githubOwner: 'vincenzodercole11',
+            githubRepo: 'puglia-home-radar',
+            githubPat: '',
+          };
+    } catch {
+      return {
+        botToken: '',
+        chatId: '',
+        autoNotifyDrops: true,
+        digestFrequency: 'daily',
+      };
+    }
+  });
+
+  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('split');
+  const [showTelegramModal, setShowTelegramModal] = useState<boolean>(false);
+  const [reminderSeedListing, setReminderSeedListing] = useState<EnrichedListing | null>(null);
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const notifyToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 4500);
+  };
+
+  // Load static JSON data (updated automatically by GitHub Actions cron!)
+  useEffect(() => {
+    fetch('./data/listings.json')
+      .then((r) => r.json())
+      .then((data: PropertyListing[]) => {
+        setBaseListings(data);
+      })
+      .catch(() => {});
+
+    if (reminders.length === 0) {
+      fetch('./data/reminders.json')
+        .then((r) => r.json())
+        .then((data: TelegramReminder[]) => {
+          if (Array.isArray(data) && data.length > 0) {
+            setReminders((prev) => (prev.length > 0 ? prev : data));
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  // Handle Bookmarklet URL query parameters (?import_url=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const importUrl = params.get('import_url');
+    if (!importUrl) return;
+
+    const importTitle = params.get('import_title') || 'Immobile importato da Bookmarklet';
+    const importPrice = Number(params.get('import_price')) || 175000;
+    const importSqm = Number(params.get('import_sqm')) || 90;
+    const city = inferMunicipalityFromText(`${importUrl} ${importTitle}`);
+    const bench = MUNICIPALITY_BENCHMARKS[city] || MUNICIPALITY_BENCHMARKS.Trani;
+    const provider = detectProviderFromUrl(importUrl);
+    const today = new Date().toISOString().slice(0, 10);
+
+    const imported: PropertyListing = {
+      id: `bmk-${Date.now()}`,
+      title: importTitle.slice(0, 90),
+      macroArea: bench.macroArea,
+      subZone: bench.subZone,
+      province: bench.province,
+      municipality: city,
+      microZone: city,
+      lat: Number((bench.lat + (Math.random() - 0.5) * 0.01).toFixed(4)),
+      lng: Number((bench.lng + (Math.random() - 0.5) * 0.01).toFixed(4)),
+      seaDistanceKm: bench.seaKm,
+      category: inferCategoryFromText(`${importUrl} ${importTitle}`),
+      condition: 'abitabile',
+      strategies: ['prima_casa', 'casa_vacanze'],
+      features: ['terrazzo'],
+      sqm: importSqm,
+      rooms: 3,
+      bathrooms: 1,
+      currentPrice: importPrice,
+      initialPrice: importPrice,
+      listedAt: today,
+      zoneBenchmarkEurSqm: bench.avgEurSqm,
+      primaryProvider: provider,
+      providers: [
+        {
+          provider,
+          url: importUrl,
+          price: importPrice,
+          agencyName: PROVIDERS[provider].name,
+          lastChecked: new Date().toISOString(),
+        },
+      ],
+      priceHistory: [{ date: today, price: importPrice, provider, note: 'Catturato da Bookmarklet' }],
+      description: `Importato con 1-click Bookmarklet da ${PROVIDERS[provider].name}.`,
+      isCustomWatchlist: true,
+    };
+
+    setCustomListings((prev) => [imported, ...prev]);
+    setSelectedId(imported.id);
+    window.history.replaceState({}, '', window.location.pathname);
+    notifyToast(`Immobile a ${city} importato dal Bookmarklet!`);
+  }, []);
+
+  // Persist user state
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.customListings, JSON.stringify(customListings));
+  }, [customListings]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify([...favorites]));
+  }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
+  }, [reminders]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.alertRules, JSON.stringify(alertRules));
+  }, [alertRules]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.telegramCfg, JSON.stringify(telegramCfg));
+  }, [telegramCfg]);
+
+  // Merge base + custom listings (custom overrides by id if edited)
+  const allRawListings = useMemo(() => {
+    const map = new Map<string, PropertyListing>();
+    baseListings.forEach((l) => map.set(l.id, l));
+    customListings.forEach((l) => map.set(l.id, l));
+    return Array.from(map.values());
+  }, [baseListings, customListings]);
+
+  const enrichedListings = useMemo(
+    () => allRawListings.map((l) => enrichListing(l)),
+    [allRawListings]
+  );
+
+  const filteredListings = useMemo(
+    () => filterAndSortListings(enrichedListings, filters, favorites),
+    [enrichedListings, filters, favorites]
+  );
+
+  const selectedListing = useMemo(
+    () => enrichedListings.find((l) => l.id === selectedId) || null,
+    [enrichedListings, selectedId]
+  );
+
+  const municipalities = useMemo(() => {
+    const pool =
+      filters.macroArea === 'all'
+        ? enrichedListings
+        : enrichedListings.filter((l) => l.macroArea === filters.macroArea);
+    return Array.from(new Set(pool.map((l) => l.municipality))).sort();
+  }, [enrichedListings, filters.macroArea]);
+
+  // Live browser checker for due Telegram reminders while tab is open
+  useEffect(() => {
+    if (!telegramCfg.botToken || !telegramCfg.chatId) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      reminders.forEach((rem) => {
+        if (!rem.sent && new Date(rem.dueAt).getTime() <= now) {
+          const linked = enrichedListings.find((l) => l.id === rem.listingId);
+          sendTelegramMessage(
+            telegramCfg.botToken,
+            telegramCfg.chatId,
+            formatReminderTelegramHtml(rem, linked)
+          ).then((res) => {
+            if (res.ok) {
+              setReminders((prev) =>
+                prev.map((r) =>
+                  r.id === rem.id ? { ...r, sent: true, lastSentAt: new Date().toISOString() } : r
+                )
+              );
+              notifyToast(`⏰ Reminder inviato su Telegram: ${rem.title}`);
+            }
+          });
+        }
+      });
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [reminders, telegramCfg, enrichedListings]);
+
+  // KPI metrics
+  const kpis = useMemo(() => {
+    const bat = filteredListings.filter((l) => l.macroArea === 'bat').length;
+    const salento = filteredListings.filter((l) => l.macroArea === 'salento').length;
+    const withDrop = filteredListings.filter((l) => l.dropFromInitialPct > 0);
+    const avgDrop =
+      withDrop.length > 0
+        ? (
+            withDrop.reduce((acc, x) => acc + x.dropFromInitialPct, 0) / withDrop.length
+          ).toFixed(1)
+        : '0';
+    const arbitrageCount = filteredListings.filter((l) => l.providerSpreadEur >= 4000).length;
+    return { bat, salento, dropsCount: withDrop.length, avgDrop, arbitrageCount };
+  }, [filteredListings]);
+
+  const toggleFavorite = (id: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleRecordPriceUpdate = async (listingId: string, newPrice: number, note: string) => {
+    const target = allRawListings.find((l) => l.id === listingId);
+    if (!target) return;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const updatedProviders = target.providers.map((p, idx) =>
+      idx === 0 ? { ...p, price: newPrice, lastChecked: new Date().toISOString() } : p
+    );
+
+    const updated: PropertyListing = {
+      ...target,
+      previousPrice: target.currentPrice,
+      currentPrice: newPrice,
+      lastPriceChangeDate: today,
+      providers: updatedProviders,
+      priceHistory: [
+        ...target.priceHistory,
+        { date: today, price: newPrice, provider: target.primaryProvider, note },
+      ],
+    };
+
+    setCustomListings((prev) => [...prev.filter((x) => x.id !== listingId), updated]);
+    const enriched = enrichListing(updated);
+    notifyToast(
+      `Prezzo aggiornato a ${formatEur(newPrice)} (${
+        enriched.dropFromInitialPct > 0 ? `-${enriched.dropFromInitialPct}%` : 'aggiornato'
+      })`
+    );
+
+    if (telegramCfg.autoNotifyDrops && telegramCfg.botToken && telegramCfg.chatId && newPrice < target.currentPrice) {
+      const res = await sendTelegramMessage(
+        telegramCfg.botToken,
+        telegramCfg.chatId,
+        formatListingTelegramHtml(enriched, '📉 ALERT RIBASSO PREZZO RILEVATO!')
+      );
+      if (res.ok) {
+        notifyToast('✈️ Alert ribasso inviato automaticamente su Telegram!');
+      }
+    }
+  };
+
+  const handleAttachProvider = (
+    listingId: string,
+    provider: ProviderId,
+    url: string,
+    price: number,
+    agencyName: string
+  ) => {
+    const target = allRawListings.find((l) => l.id === listingId);
+    if (!target) return;
+    const updated: PropertyListing = {
+      ...target,
+      currentPrice: Math.min(target.currentPrice, price),
+      providers: [
+        ...target.providers,
+        { provider, url, price, agencyName, lastChecked: new Date().toISOString() },
+      ],
+    };
+    setCustomListings((prev) => [...prev.filter((x) => x.id !== listingId), updated]);
+    setSelectedId(listingId);
+    notifyToast(`Secondo portale (${PROVIDERS[provider].short}) collegato per confronto prezzi!`);
+  };
+
+  const handleSaveFilterAsRule = () => {
+    const areaLabel =
+      filters.macroArea === 'bat'
+        ? 'BAT'
+        : filters.macroArea === 'salento'
+        ? 'Salento'
+        : 'Puglia';
+    const parts = [areaLabel];
+    if (filters.municipality) parts.push(filters.municipality);
+    if (filters.maxPrice) parts.push(`≤ ${formatEur(Number(filters.maxPrice))}`);
+    if (filters.maxEurSqm) parts.push(`≤ ${filters.maxEurSqm} €/mq`);
+
+    const newRule: SavedAlertRule = {
+      id: `rule-${Date.now()}`,
+      name: parts.join(' · '),
+      macroArea: filters.macroArea,
+      municipality: filters.municipality,
+      maxPrice: filters.maxPrice === '' ? undefined : filters.maxPrice,
+      maxEurSqm: filters.maxEurSqm === '' ? undefined : filters.maxEurSqm,
+      categories: filters.categories,
+      notifyTelegram: true,
+      active: true,
+    };
+    setAlertRules((prev) => [newRule, ...prev]);
+    notifyToast(`🔔 Regola Alert salvata: "${newRule.name}"`);
+    setShowTelegramModal(true);
+  };
+
+  const handleSendListingTelegram = async (item: EnrichedListing) => {
+    if (!telegramCfg.botToken || !telegramCfg.chatId) {
+      setReminderSeedListing(item);
+      setShowTelegramModal(true);
+      notifyToast('Configura Bot Token e Chat ID per inviare su Telegram');
+      return;
+    }
+    const res = await sendTelegramMessage(
+      telegramCfg.botToken,
+      telegramCfg.chatId,
+      formatListingTelegramHtml(item)
+    );
+    if (res.ok) notifyToast(`✈️ Scheda "${item.municipality}" inviata su Telegram!`);
+    else notifyToast(`Errore Telegram: ${res.error}`);
+  };
+
+  const handleTriggerReminderNow = async (rem: TelegramReminder) => {
+    if (!telegramCfg.botToken || !telegramCfg.chatId) {
+      notifyToast('Inserisci prima Bot Token e Chat ID nella tab Configurazione!');
+      return;
+    }
+    const linked = enrichedListings.find((l) => l.id === rem.listingId);
+    const res = await sendTelegramMessage(
+      telegramCfg.botToken,
+      telegramCfg.chatId,
+      formatReminderTelegramHtml(rem, linked)
+    );
+    if (res.ok) {
+      setReminders((prev) =>
+        prev.map((r) =>
+          r.id === rem.id ? { ...r, sent: true, lastSentAt: new Date().toISOString() } : r
+        )
+      );
+      notifyToast('✈️ Reminder inviato su Telegram!');
+    } else {
+      notifyToast(`Errore Telegram: ${res.error}`);
+    }
+  };
+
+  const handleSendDigestNow = async () => {
+    if (!telegramCfg.botToken || !telegramCfg.chatId) {
+      notifyToast('Configura prima Bot Token e Chat ID nella tab Bot Token!');
+      return;
+    }
+    const res = await sendTelegramMessage(
+      telegramCfg.botToken,
+      telegramCfg.chatId,
+      formatDigestTelegramHtml(filteredListings)
+    );
+    if (res.ok) notifyToast('📊 Digest BAT & Salento inviato su Telegram!');
+    else notifyToast(`Errore Telegram: ${res.error}`);
+  };
+
+  const handleSyncToGitHub = async () => {
+    const r1 = await syncFileToGitHubRepo(
+      telegramCfg,
+      'public/data/reminders.json',
+      reminders,
+      'chore(radar): sync telegram reminders from web UI'
+    );
+    if (!r1.ok) {
+      notifyToast(`Errore sync GitHub: ${r1.error}`);
+      return;
+    }
+    const r2 = await syncFileToGitHubRepo(
+      telegramCfg,
+      'public/data/listings.json',
+      allRawListings,
+      'chore(radar): sync monitored listings from web UI'
+    );
+    if (r2.ok) {
+      notifyToast('☁️ Annunci e Reminder sincronizzati sul repository GitHub!');
+    } else {
+      notifyToast(`Errore sync annunci: ${r2.error}`);
+    }
+  };
+
+  const pendingRemindersCount = reminders.filter((r) => !r.sent).length;
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+      {/* Top Navbar */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/95 px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-lg shadow-amber-500/20">
+            <Radar className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
+                Puglia Home Radar
+              </h1>
+              <span className="hidden rounded-full border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 md:inline">
+                Focus BAT & Salento
+              </span>
+            </div>
+            <p className="hidden text-[11px] text-slate-400 sm:block">
+              Multi-Provider Monitor · Ribassi Prezzo, Arbitraggio Portali & Alert Telegram
+            </p>
+          </div>
+        </div>
+
+        {/* Live KPI Strip */}
+        <div className="hidden xl:flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-1.5 text-xs">
+          <button
+            onClick={() => setFilters({ ...filters, macroArea: filters.macroArea === 'bat' ? 'all' : 'bat' })}
+            className="flex items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-slate-800"
+          >
+            <span className="h-2 w-2 rounded-full bg-sky-400"></span>
+            <span className="text-slate-400">BAT:</span>
+            <strong className="text-white">{kpis.bat}</strong>
+          </button>
+          <span className="text-slate-700">|</span>
+          <button
+            onClick={() =>
+              setFilters({ ...filters, macroArea: filters.macroArea === 'salento' ? 'all' : 'salento' })
+            }
+            className="flex items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-slate-800"
+          >
+            <span className="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span className="text-slate-400">Salento:</span>
+            <strong className="text-white">{kpis.salento}</strong>
+          </button>
+          <span className="text-slate-700">|</span>
+          <div className="flex items-center gap-1 text-rose-300">
+            <TrendingDown className="h-3.5 w-3.5" />
+            <span>Ribassi:</span>
+            <strong>{kpis.dropsCount}</strong>
+            <span className="text-slate-400">(media -{kpis.avgDrop}%)</span>
+          </div>
+          <span className="text-slate-700">|</span>
+          <div className="flex items-center gap-1 text-violet-300">
+            <Building2 className="h-3.5 w-3.5" />
+            <span>Arbitraggi:</span>
+            <strong>{kpis.arbitrageCount}</strong>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          {/* Mobile View Toggle */}
+          <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5 lg:hidden">
+            <button
+              onClick={() => setMobileView('map')}
+              className={`rounded-lg px-2 py-1 text-xs ${
+                mobileView === 'map' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => setMobileView('split')}
+              className={`rounded-lg px-2 py-1 text-xs ${
+                mobileView === 'split' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+              }`}
+            >
+              Split
+            </button>
+            <button
+              onClick={() => setMobileView('list')}
+              className={`rounded-lg px-2 py-1 text-xs ${
+                mobileView === 'list' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-100 transition hover:border-amber-500/60 hover:bg-slate-800"
+          >
+            <Plus className="h-4 w-4 text-amber-400" />
+            <span className="hidden sm:inline">Aggiungi / Portali</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setReminderSeedListing(null);
+              setShowTelegramModal(true);
+            }}
+            className="relative flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400"
+          >
+            <Send className="h-3.5 w-3.5" />
+            <span>Telegram & Reminder</span>
+            {pendingRemindersCount > 0 && (
+              <span className="ml-0.5 rounded-full bg-slate-950 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                {pendingRemindersCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-[1400] flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
+          <Bell className="h-4 w-4 text-amber-400" />
+          {toast}
+        </div>
+      )}
+
+      {/* Main 3-Column Workspace */}
+      <main className="grid flex-1 grid-cols-1 gap-3 overflow-hidden p-3 lg:grid-cols-12">
+        {/* Left: Taxonomy & Filters Sidebar */}
+        <div className="hidden h-full overflow-hidden lg:col-span-3 lg:block">
+          <FilterSidebar
+            filters={filters}
+            municipalities={municipalities}
+            totalCount={enrichedListings.length}
+            filteredCount={filteredListings.length}
+            favoritesCount={favorites.size}
+            onChange={setFilters}
+            onReset={() => setFilters(INITIAL_FILTERS)}
+            onSaveAsAlertRule={handleSaveFilterAsRule}
+          />
+        </div>
+
+        {/* Center: Interactive Map Puglia (BAT & Salento) */}
+        <div
+          className={`h-full overflow-hidden ${
+            mobileView === 'list' ? 'hidden lg:block' : 'block'
+          } ${selectedListing ? 'lg:col-span-5' : 'lg:col-span-5'}`}
+        >
+          <PugliaMap
+            listings={filteredListings}
+            selectedId={selectedId}
+            activeMacroArea={filters.macroArea}
+            onSelectListing={(item) => setSelectedId(item.id)}
+            onSelectMacroPreset={(area: MacroAreaId | 'all') =>
+              setFilters({ ...filters, macroArea: area, subZone: 'all', municipality: '' })
+            }
+          />
+        </div>
+
+        {/* Right: Live Feed OR Selected Listing Drawer */}
+        <div
+          className={`flex h-full flex-col overflow-hidden ${
+            mobileView === 'map' ? 'hidden lg:flex' : 'flex'
+          } lg:col-span-4`}
+        >
+          {selectedListing ? (
+            <ListingDetailDrawer
+              listing={selectedListing}
+              isFavorite={favorites.has(selectedListing.id)}
+              onClose={() => setSelectedId(null)}
+              onToggleFavorite={toggleFavorite}
+              onCreateReminder={(item) => {
+                setReminderSeedListing(item);
+                setShowTelegramModal(true);
+              }}
+              onSendTelegramNow={handleSendListingTelegram}
+              onRecordPriceUpdate={handleRecordPriceUpdate}
+            />
+          ) : (
+            <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/95 shadow-xl">
+              {/* Feed Header & Sorting */}
+              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white">
+                    Feed Offerte & Alert ({filteredListings.length})
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    Clicca un immobile per storico prezzi e confronto portali
+                  </p>
+                </div>
+                <select
+                  value={filters.sortBy}
+                  onChange={(e) =>
+                    setFilters({
+                      ...filters,
+                      sortBy: e.target.value as FilterState['sortBy'],
+                    })
+                  }
+                  className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="deal_score">Ordina: Deal Score</option>
+                  <option value="drop_pct">Ordina: Maggior Ribasso %</option>
+                  <option value="eur_sqm_asc">Ordina: Minor €/mq</option>
+                  <option value="price_asc">Ordina: Prezzo Crescente</option>
+                  <option value="newest">Ordina: Più Recenti</option>
+                </select>
+              </div>
+
+              {/* Listings Cards */}
+              <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
+                {filteredListings.length === 0 ? (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-8 text-center text-xs text-slate-400">
+                    Nessun immobile corrisponde ai filtri selezionati. Prova ad allargare budget o zona.
+                  </div>
+                ) : (
+                  filteredListings.map((item) => {
+                    const isFav = favorites.has(item.id);
+                    const bestProvider = [...item.providers].sort((a, b) => a.price - b.price)[0];
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => setSelectedId(item.id)}
+                        className="group cursor-pointer rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 transition hover:border-amber-500/50 hover:bg-slate-950"
+                      >
+                        {/* Top Badges */}
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                item.macroArea === 'bat'
+                                  ? 'bg-sky-500/20 text-sky-300'
+                                  : item.macroArea === 'salento'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-emerald-500/20 text-emerald-300'
+                              }`}
+                            >
+                              {item.municipality} ({item.province})
+                            </span>
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                              {PROPERTY_CATEGORIES[item.category].icon}{' '}
+                              {PROPERTY_CATEGORIES[item.category].label.split('/')[0]}
+                            </span>
+                            {item.providers.length > 1 && (
+                              <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
+                                {item.providers.length} portali
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                              Score {item.dealScore}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFavorite(item.id);
+                              }}
+                              className={`rounded p-1 ${
+                                isFav ? 'text-yellow-400' : 'text-slate-600 hover:text-slate-300'
+                              }`}
+                            >
+                              <Star className="h-3.5 w-3.5" fill={isFav ? 'currentColor' : 'none'} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Title */}
+                        <h3 className="text-xs font-bold leading-snug text-slate-100 group-hover:text-amber-300">
+                          {item.title}
+                        </h3>
+                        <div className="mt-0.5 text-[11px] text-slate-400">
+                          {item.microZone} · {item.sqm} mq · {item.rooms} vani · Mare {item.seaDistanceKm} km
+                        </div>
+
+                        {/* Price & Drop Row */}
+                        <div className="mt-2.5 flex items-end justify-between border-t border-slate-800/80 pt-2">
+                          <div>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-base font-extrabold text-white">
+                                {formatEur(item.currentPrice)}
+                              </span>
+                              {item.dropFromInitialEur > 0 && (
+                                <span className="flex items-center text-xs font-bold text-rose-400">
+                                  <ArrowDownRight className="h-3.5 w-3.5" />-{item.dropFromInitialPct}%
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                              <strong className="text-sky-300">{formatEur(item.pricePerSqm)}/mq</strong>{' '}
+                              ({item.vsZoneAvgPct > 0 ? `+${item.vsZoneAvgPct}%` : `${item.vsZoneAvgPct}%`} vs zona)
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReminderSeedListing(item);
+                                setShowTelegramModal(true);
+                              }}
+                              className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-amber-300 hover:border-amber-500/50 hover:bg-slate-800"
+                              title="Crea Reminder Telegram su questo immobile"
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" />
+                            </button>
+                            {bestProvider && (
+                              <a
+                                href={bestProvider.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold ${PROVIDERS[bestProvider.provider].badgeClass}`}
+                              >
+                                {PROVIDERS[bestProvider.provider].short}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Alert Chips */}
+                        {item.alerts.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {item.alerts.map((al, idx) => (
+                              <span
+                                key={idx}
+                                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${ALERT_TAXONOMY[al.type].colorClass}`}
+                              >
+                                {al.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Modals */}
+      <TelegramCenterModal
+        isOpen={showTelegramModal}
+        initialListing={reminderSeedListing}
+        reminders={reminders}
+        alertRules={alertRules}
+        config={telegramCfg}
+        listings={enrichedListings}
+        onClose={() => setShowTelegramModal(false)}
+        onAddReminder={(rem) =>
+          setReminders((prev) => [
+            {
+              ...rem,
+              id: `rem-${Date.now()}`,
+              sent: false,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev,
+          ])
+        }
+        onToggleReminderDone={(id) =>
+          setReminders((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, sent: !r.sent } : r))
+          )
+        }
+        onDeleteReminder={(id) =>
+          setReminders((prev) => prev.filter((r) => r.id !== id))
+        }
+        onTriggerReminderNow={handleTriggerReminderNow}
+        onSendDigestNow={handleSendDigestNow}
+        onDeleteAlertRule={(id) =>
+          setAlertRules((prev) => prev.filter((r) => r.id !== id))
+        }
+        onSaveConfig={setTelegramCfg}
+        onSyncToGitHub={handleSyncToGitHub}
+      />
+
+      <AddListingModal
+        isOpen={showAddModal}
+        existingListings={allRawListings}
+        onClose={() => setShowAddModal(false)}
+        onAddListing={(item) => {
+          setCustomListings((prev) => [item, ...prev]);
+          setSelectedId(item.id);
+          notifyToast(`Aggiunto in mappa: ${item.title}`);
+        }}
+        onAttachProviderToExisting={handleAttachProvider}
+        onImportJson={(imported) => {
+          setCustomListings(imported);
+          notifyToast(`Importati ${imported.length} immobili nel Radar!`);
+        }}
+      />
+    </div>
+  );
+}
+export default App;
