@@ -141,7 +141,9 @@ export function computeQuickFinancials(
   const { nightlyRateEur, occupiedNights } = estimateTourismParams(listing);
   const estimatedGrossRentYear = nightlyRateEur * occupiedNights;
   const renoEstimate = defaultRenovationEurSqm(listing.condition) * listing.sqm;
-  const totalCapital = listing.currentPrice * 1.07 + renoEstimate;
+  const acquisitionOverhead =
+    listing.sellerType === 'private' || listing.category === 'asta_opportunita' ? 1.035 : 1.07;
+  const totalCapital = listing.currentPrice * acquisitionOverhead + renoEstimate;
   // Net after 21% cedolare secca + ~18% OTA/cleaning/utilities
   const netRentYear = estimatedGrossRentYear * 0.61;
   const estimatedNetYieldPct =

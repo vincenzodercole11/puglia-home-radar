@@ -95,7 +95,9 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
     if (!listing) return;
     setOfferPriceSim(userMeta?.customOfferEur || listing.currentPrice);
     setRenoPerSqm(defaultRenovationEurSqm(listing.condition));
-    setAgencyFeePct(listing.category === 'asta_opportunita' ? 0 : 3);
+    setAgencyFeePct(
+      listing.sellerType === 'private' || listing.category === 'asta_opportunita' ? 0 : 3
+    );
     const tourism = estimateTourismParams(listing);
     setNightlyRate(tourism.nightlyRateEur);
     setOccupiedNights(tourism.occupiedNights);
@@ -189,6 +191,15 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[11px] font-bold text-indigo-300">
                 ROI B&B ~{quickFin.estimatedNetYieldPct}%
               </span>
+              {listing.sellerType === 'private' ? (
+                <span className="rounded-md border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                  👤 Privato · 0% Agenzia (-{formatEur(listing.estimatedAgencyFeeSavingEur)})
+                </span>
+              ) : (
+                <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                  🏢 Con Agenzia
+                </span>
+              )}
               {currentMeta.stage !== 'none' && (
                 <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${CRM_STAGES[currentMeta.stage].badgeClass}`}>
                   {CRM_STAGES[currentMeta.stage].icon} {CRM_STAGES[currentMeta.stage].short}

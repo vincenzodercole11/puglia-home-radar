@@ -94,6 +94,7 @@ import {
 
 const INITIAL_FILTERS: FilterState = {
   search: '',
+  sellerFilter: 'all',
   macroArea: 'all',
   provinces: [],
   subZone: 'all',
@@ -696,6 +697,7 @@ export function App() {
   const activeFiltersCount = useMemo(() => {
     let n = 0;
     if (filters.search.trim()) n++;
+    if (filters.sellerFilter !== 'all') n++;
     if (filters.macroArea !== 'all') n++;
     if (filters.provinces.length > 0) n += filters.provinces.length;
     if (filters.subZone !== 'all') n++;
@@ -866,6 +868,8 @@ export function App() {
     const presetMeta = MAP_PRESETS.find((p) => p.id === filters.macroArea);
     const areaLabel = presetMeta ? presetMeta.shortLabel : 'Puglia';
     const parts = [areaLabel];
+    if (filters.sellerFilter === 'no_agency') parts.push('Solo Privati (0% Agenzia)');
+    if (filters.sellerFilter === 'agency') parts.push('Solo Agenzie');
     if (filters.municipality) parts.push(filters.municipality);
     if (filters.maxPrice) parts.push(`≤ ${formatEur(Number(filters.maxPrice))}`);
     if (filters.maxEurSqm) parts.push(`≤ ${filters.maxEurSqm} €/mq`);
@@ -875,6 +879,7 @@ export function App() {
       name: parts.join(' · '),
       macroArea: filters.macroArea,
       municipality: filters.municipality,
+      sellerFilter: filters.sellerFilter,
       maxPrice: filters.maxPrice === '' ? undefined : filters.maxPrice,
       maxEurSqm: filters.maxEurSqm === '' ? undefined : filters.maxEurSqm,
       categories: filters.categories,
@@ -985,7 +990,7 @@ export function App() {
                 Puglia Radar
               </h1>
               <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                v1.0.11
+                v1.0.12
               </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
@@ -1471,6 +1476,15 @@ export function App() {
                               {PROPERTY_CATEGORIES[item.category].icon}{' '}
                               {PROPERTY_CATEGORIES[item.category].label.split('/')[0]}
                             </span>
+                            {item.sellerType === 'private' ? (
+                              <span className="rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                👤 Privato · 0% Agenzia
+                              </span>
+                            ) : (
+                              <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-400">
+                                🏢 Agenzia
+                              </span>
+                            )}
                             {item.providers.length > 1 && (
                               <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
                                 {item.providers.length} portali

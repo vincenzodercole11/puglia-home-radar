@@ -22,6 +22,7 @@ import {
   ProviderId,
   PugliaProvince,
   PurchaseStrategy,
+  SellerFilter,
   SubZoneArea,
 } from '../types';
 import { CRM_STAGES } from '../utils/financeEngine';
@@ -69,8 +70,12 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
     const byProvider: Record<string, number> = {};
     const byCat: Record<string, number> = {};
     const byAlert: Record<string, number> = {};
+    let privateCount = 0;
+    let agencyCount = 0;
 
     for (const item of allListings) {
+      if (item.sellerType === 'private') privateCount++;
+      else agencyCount++;
       byProv[item.province] = (byProv[item.province] || 0) + 1;
       byCat[item.category] = (byCat[item.category] || 0) + 1;
 
@@ -87,7 +92,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         byAlert.any_drop = (byAlert.any_drop || 0) + 1;
       }
     }
-    return { byProv, byProvider, byCat, byAlert };
+    return { byProv, byProvider, byCat, byAlert, privateCount, agencyCount };
   }, [allListings]);
 
   const quickAlerts: AlertType[] = [
@@ -201,6 +206,47 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             >
               <Star className="h-3.5 w-3.5" /> ({favoritesCount})
             </button>
+          </div>
+
+          {/* Seller Type Filter: Tutti vs Senza Agenzia (Privato 0% Comm.) vs Con Agenzia */}
+          <div className="space-y-1.5 pt-0.5">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Venditore / Commissioni Agenzia
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `Tutti (${totalCount})` },
+                  { id: 'no_agency', label: `👤 Privato (${counts.privateCount})` },
+                  { id: 'agency', label: `🏢 Agenzia (${counts.agencyCount})` },
+                ] as { id: SellerFilter; label: string }[]
+              ).map((opt) => {
+                const active = filters.sellerFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => update('sellerFilter', opt.id)}
+                    className={`rounded-xl border px-2 py-2 text-[11px] font-bold transition ${
+                      active
+                        ? opt.id === 'no_agency'
+                          ? 'border-emerald-400 bg-emerald-500 text-slate-950 shadow'
+                          : 'border-amber-400 bg-amber-500 text-slate-950 shadow'
+                        : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                    }`}
+                    title={
+                      opt.id === 'no_agency'
+                        ? 'Mostra solo vendita diretta da Privato (Senza Agenzia · 0% provvigioni)'
+                        : opt.id === 'agency'
+                        ? 'Mostra solo immobili gestiti da Agenzia Immobiliare'
+                        : 'Mostra sia Privati che Agenzie'
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* CRM Pipeline Quick Filter */}

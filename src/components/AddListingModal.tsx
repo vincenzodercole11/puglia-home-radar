@@ -389,6 +389,38 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1 block text-slate-400">Venditore (Con o Senza Agenzia)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAgencyName('Privato (Senza Agenzia)')}
+                    className={`rounded-xl border py-2 font-bold transition ${
+                      /^privato/i.test(agencyName)
+                        ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                    }`}
+                  >
+                    👤 Privato · Senza Agenzia (0%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAgencyName((curr) =>
+                        /^privato/i.test(curr) ? 'Agenzia / Portale' : curr
+                      )
+                    }
+                    className={`rounded-xl border py-2 font-bold transition ${
+                      !/^privato/i.test(agencyName)
+                        ? 'border-amber-400 bg-amber-500 text-slate-950'
+                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                    }`}
+                  >
+                    🏢 Con Agenzia
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="submit"
                 className="w-full rounded-xl bg-amber-500 py-2.5 font-bold text-slate-950 transition hover:bg-amber-400"
@@ -464,6 +496,38 @@ export const AddListingModal: React.FC<AddListingModalProps> = ({
                   />
                 </div>
               </div>
+              <div>
+                <label className="mb-1 block text-slate-400">Venditore (Con o Senza Agenzia)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAgencyName('Privato (Senza Agenzia)')}
+                    className={`rounded-xl border py-2 font-bold transition ${
+                      /^privato/i.test(agencyName)
+                        ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                    }`}
+                  >
+                    👤 Privato · Senza Agenzia (0%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAgencyName((curr) =>
+                        /^privato/i.test(curr) ? 'Agenzia / Portale' : curr
+                      )
+                    }
+                    className={`rounded-xl border py-2 font-bold transition ${
+                      !/^privato/i.test(agencyName)
+                        ? 'border-amber-400 bg-amber-500 text-slate-950'
+                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                    }`}
+                  >
+                    🏢 Con Agenzia
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="submit"
                 className="w-full rounded-xl bg-violet-500 py-2.5 font-bold text-white hover:bg-violet-400"
