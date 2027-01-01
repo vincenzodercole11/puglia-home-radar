@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarClock,
   ExternalLink,
+  Filter,
   List,
   Map as MapIcon,
   Plus,
@@ -12,6 +13,7 @@ import {
   Send,
   Star,
   TrendingDown,
+  X,
 } from 'lucide-react';
 import { AddListingModal } from './components/AddListingModal';
 import { FilterSidebar } from './components/FilterSidebar';
@@ -164,7 +166,8 @@ export function App() {
 
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('split');
+  const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('map');
+  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
   const [showTelegramModal, setShowTelegramModal] = useState<boolean>(false);
   const [reminderSeedListing, setReminderSeedListing] = useState<EnrichedListing | null>(null);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -590,32 +593,44 @@ export function App() {
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          {/* Mobile View Toggle */}
-          <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5 lg:hidden">
+          {/* Mobile View Toggle + Filters Button */}
+          <div className="flex items-center gap-1.5 lg:hidden">
             <button
-              onClick={() => setMobileView('map')}
-              className={`rounded-lg px-2 py-1 text-xs ${
-                mobileView === 'map' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-              }`}
+              onClick={() => setShowMobileFilters(true)}
+              className="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-300"
+              title="Apri Tassonomia e Filtri"
             >
-              <MapIcon className="h-3.5 w-3.5" />
+              <Filter className="h-3.5 w-3.5" />
+              <span>Filtri</span>
             </button>
-            <button
-              onClick={() => setMobileView('split')}
-              className={`rounded-lg px-2 py-1 text-xs ${
-                mobileView === 'split' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-              }`}
-            >
-              Split
-            </button>
-            <button
-              onClick={() => setMobileView('list')}
-              className={`rounded-lg px-2 py-1 text-xs ${
-                mobileView === 'list' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5">
+              <button
+                onClick={() => setMobileView('map')}
+                className={`rounded-lg px-2 py-1 text-xs ${
+                  mobileView === 'map' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+                }`}
+                title="Mappa a schermo intero"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setMobileView('split')}
+                className={`rounded-lg px-2 py-1 text-xs ${
+                  mobileView === 'split' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+                }`}
+              >
+                Split
+              </button>
+              <button
+                onClick={() => setMobileView('list')}
+                className={`rounded-lg px-2 py-1 text-xs ${
+                  mobileView === 'list' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
+                }`}
+                title="Lista offerte"
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <button
@@ -652,8 +667,61 @@ export function App() {
         </div>
       )}
 
+      {/* Mobile Filters Slide-Over Drawer */}
+      {showMobileFilters && (
+        <div className="fixed inset-0 z-[1300] flex flex-col bg-slate-950/90 p-3 backdrop-blur-sm lg:hidden">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <span className="text-sm font-bold text-white">Tassonomia & Filtri Puglia</span>
+            <button
+              onClick={() => setShowMobileFilters(false)}
+              className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950"
+            >
+              <X className="h-3.5 w-3.5" />
+              Mostra {filteredListings.length} risultati
+            </button>
+          </div>
+          <div className="flex-1 overflow-hidden">
+            <FilterSidebar
+              filters={filters}
+              municipalities={municipalities}
+              totalCount={enrichedListings.length}
+              filteredCount={filteredListings.length}
+              favoritesCount={favorites.size}
+              onChange={setFilters}
+              onReset={() => setFilters(INITIAL_FILTERS)}
+              onSaveAsAlertRule={() => {
+                setShowMobileFilters(false);
+                handleSaveFilterAsRule();
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Fullscreen Selected Listing Sheet when in Map view */}
+      {selectedListing && mobileView === 'map' && (
+        <div className="fixed inset-x-0 bottom-0 top-16 z-[1100] p-2.5 lg:hidden">
+          <ListingDetailDrawer
+            listing={selectedListing}
+            isFavorite={favorites.has(selectedListing.id)}
+            onClose={() => setSelectedId(null)}
+            onToggleFavorite={toggleFavorite}
+            onCreateReminder={(item) => {
+              setReminderSeedListing(item);
+              setShowTelegramModal(true);
+            }}
+            onSendTelegramNow={handleSendListingTelegram}
+            onRecordPriceUpdate={handleRecordPriceUpdate}
+          />
+        </div>
+      )}
+
       {/* Main 3-Column Workspace */}
-      <main className="grid flex-1 grid-cols-1 gap-3 overflow-hidden p-3 lg:grid-cols-12">
+      <main
+        className={`grid flex-1 grid-cols-1 gap-3 overflow-hidden p-2.5 sm:p-3 lg:grid-cols-12 lg:grid-rows-1 ${
+          mobileView === 'split' ? 'grid-rows-2' : 'grid-rows-1'
+        }`}
+      >
         {/* Left: Taxonomy & Filters Sidebar */}
         <div className="hidden h-full overflow-hidden lg:col-span-3 lg:block">
           <FilterSidebar
