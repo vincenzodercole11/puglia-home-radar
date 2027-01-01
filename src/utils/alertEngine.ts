@@ -1,0 +1,315 @@
+import { MUNICIPALITY_BENCHMARKS, PROVIDERS } from '../data/taxonomy';
+import {
+  ComputedAlert,
+  EnrichedListing,
+  FilterState,
+  PropertyCategory,
+  PropertyListing,
+  ProviderId,
+} from '../types';
+
+export function enrichListing(listing: PropertyListing, referenceDate = new Date()): EnrichedListing {
+  const minProviderPrice =
+    listing.providers.length > 0
+      ? Math.min(...listing.providers.map((p) => p.price))
+      : listing.currentPrice;
+  const maxProviderPrice =
+    listing.providers.length > 0
+      ? Math.max(...listing.providers.map((p) => p.price))
+      : listing.currentPrice;
+
+  const effectivePrice = Math.min(listing.currentPrice, minProviderPrice);
+  const pricePerSqm = Math.round(effectivePrice / Math.max(listing.sqm, 1));
+
+  const dropFromInitialEur = Math.max(0, listing.initialPrice - effectivePrice);
+  const dropFromInitialPct =
+    listing.initialPrice > 0
+      ? Number(((dropFromInitialEur / listing.initialPrice) * 100).toFixed(1))
+      : 0;
+
+  const prevPrice = listing.previousPrice ?? listing.initialPrice;
+  const dropRecentEur = Math.max(0, prevPrice - effectivePrice);
+  const dropRecentPct =
+    prevPrice > 0 ? Number(((dropRecentEur / prevPrice) * 100).toFixed(1)) : 0;
+
+  const vsZoneAvgPct =
+    listing.zoneBenchmarkEurSqm > 0
+      ? Number(
+          (((pricePerSqm - listing.zoneBenchmarkEurSqm) / listing.zoneBenchmarkEurSqm) * 100).toFixed(1)
+        )
+      : 0;
+
+  const providerSpreadEur = Math.max(0, maxProviderPrice - minProviderPrice);
+
+  const listedMs = new Date(listing.listedAt).getTime();
+  const daysOnMarket = Number.isNaN(listedMs)
+    ? 30
+    : Math.max(0, Math.floor((referenceDate.getTime() - listedMs) / (1000 * 60 * 60 * 24)));
+
+  const alerts: ComputedAlert[] = [];
+
+  if (dropFromInitialPct >= 10) {
+    alerts.push({
+      type: 'strong_drop',
+      severity: 'critical',
+      label: `Ribasso -${dropFromInitialPct}%`,
+      detail: `Taglio di ${formatEur(dropFromInitialEur)} rispetto a ${formatEur(listing.initialPrice)}`,
+      deltaPct: -dropFromInitialPct,
+      deltaEur: -dropFromInitialEur,
+    });
+  } else if (dropFromInitialPct > 0) {
+    alerts.push({
+      type: 'price_drop',
+      severity: 'high',
+      label: `Ribasso -${dropFromInitialPct}%`,
+      detail: `Sceso di ${formatEur(dropFromInitialEur)} da ${formatEur(listing.initialPrice)}`,
+      deltaPct: -dropFromInitialPct,
+      deltaEur: -dropFromInitialEur,
+    });
+  }
+
+  if (providerSpreadEur >= 4000 && listing.providers.length > 1) {
+    const cheapest = [...listing.providers].sort((a, b) => a.price - b.price)[0];
+    const priciest = [...listing.providers].sort((a, b) => b.price - a.price)[0];
+    alerts.push({
+      type: 'cross_provider_diff',
+      severity: 'high',
+      label: `Δ Portali -${formatEur(providerSpreadEur)}`,
+      detail: `${PROVIDERS[cheapest.provider].short} (${formatEur(cheapest.price)}) vs ${PROVIDERS[priciest.provider].short} (${formatEur(priciest.price)})`,
+      deltaEur: -providerSpreadEur,
+    });
+  }
+
+  if (vsZoneAvgPct <= -18) {
+    alerts.push({
+      type: 'below_zone_avg',
+      severity: 'high',
+      label: `${vsZoneAvgPct}% vs €/mq zona`,
+      detail: `${formatEur(pricePerSqm)}/mq contro media microzona ${formatEur(listing.zoneBenchmarkEurSqm)}/mq`,
+      deltaPct: vsZoneAvgPct,
+    });
+  }
+
+  if (listing.auctionDate) {
+    const daysToAuction = Math.ceil(
+      (new Date(listing.auctionDate).getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    if (daysToAuction >= 0 && daysToAuction <= 40) {
+      alerts.push({
+        type: 'auction_deadline',
+        severity: daysToAuction <= 15 ? 'critical' : 'high',
+        label: `Asta tra ${daysToAuction}gg`,
+        detail: `Data vendita: ${formatDateIt(listing.auctionDate)}`,
+      });
+    }
+  }
+
+  if (listing.isBackOnMarket) {
+    alerts.push({
+      type: 'back_on_market',
+      severity: 'medium',
+      label: 'Rientrato sul mercato',
+      detail: 'Ripubblicato di recente dopo sospensione/trattativa',
+    });
+  }
+
+  if (daysOnMarket <= 7) {
+    alerts.push({
+      type: 'new_listing',
+      severity: 'info',
+      label: 'Nuovo annuncio',
+      detail: `Pubblicato da ${daysOnMarket === 0 ? 'oggi' : `${daysOnMarket} giorni`}`,
+    });
+  } else if (daysOnMarket >= 90 && dropFromInitialPct === 0) {
+    alerts.push({
+      type: 'stale_negotiable',
+      severity: 'medium',
+      label: `Invenduto da ${daysOnMarket}gg`,
+      detail: 'Nessun ribasso ufficiale da oltre 3 mesi: forte leva di trattativa',
+    });
+  }
+
+  // Compute Deal Score (0 - 100)
+  let score = 48;
+  score += Math.min(24, dropFromInitialPct * 1.5);
+  if (vsZoneAvgPct < 0) score += Math.min(20, Math.abs(vsZoneAvgPct) * 0.65);
+  else score -= Math.min(12, vsZoneAvgPct * 0.35);
+  if (providerSpreadEur >= 5000) score += 7;
+  if (listing.seaDistanceKm <= 0.5) score += 5;
+  if (listing.auctionDate) score += 4;
+  if (daysOnMarket >= 90 && dropFromInitialPct === 0) score += 4;
+  const dealScore = Math.max(15, Math.min(99, Math.round(score)));
+
+  return {
+    ...listing,
+    currentPrice: effectivePrice,
+    pricePerSqm,
+    dropFromInitialEur,
+    dropFromInitialPct,
+    dropRecentEur,
+    dropRecentPct,
+    vsZoneAvgPct,
+    providerSpreadEur,
+    daysOnMarket,
+    alerts,
+    dealScore,
+  };
+}
+
+export function filterAndSortListings(
+  listings: EnrichedListing[],
+  filters: FilterState,
+  favorites: Set<string>
+): EnrichedListing[] {
+  const q = filters.search.trim().toLowerCase();
+
+  const filtered = listings.filter((item) => {
+    if (filters.onlyFavorites && !favorites.has(item.id)) return false;
+    if (filters.onlyWithAlerts && item.alerts.length === 0) return false;
+    if (filters.macroArea !== 'all' && item.macroArea !== filters.macroArea) return false;
+    if (filters.subZone !== 'all' && item.subZone !== filters.subZone) return false;
+    if (filters.municipality && item.municipality !== filters.municipality) return false;
+
+    if (filters.providers.length > 0) {
+      const itemProviders = item.providers.map((p) => p.provider);
+      const hasProvider = filters.providers.some(
+        (prov) => item.primaryProvider === prov || itemProviders.includes(prov)
+      );
+      if (!hasProvider) return false;
+    }
+
+    if (filters.categories.length > 0 && !filters.categories.includes(item.category)) {
+      return false;
+    }
+
+    if (filters.conditions.length > 0 && !filters.conditions.includes(item.condition)) {
+      return false;
+    }
+
+    if (
+      filters.strategies.length > 0 &&
+      !filters.strategies.some((st) => item.strategies.includes(st))
+    ) {
+      return false;
+    }
+
+    if (
+      filters.features.length > 0 &&
+      !filters.features.every((ft) => item.features.includes(ft))
+    ) {
+      return false;
+    }
+
+    if (filters.alertFilters.length > 0) {
+      const itemAlertTypes = item.alerts.map((a) => a.type);
+      const matchAlert = filters.alertFilters.some((af) => {
+        if (af === 'price_drop') {
+          return itemAlertTypes.includes('price_drop') || itemAlertTypes.includes('strong_drop');
+        }
+        return itemAlertTypes.includes(af);
+      });
+      if (!matchAlert) return false;
+    }
+
+    if (filters.minPrice !== '' && item.currentPrice < filters.minPrice) return false;
+    if (filters.maxPrice !== '' && item.currentPrice > filters.maxPrice) return false;
+    if (filters.maxEurSqm !== '' && item.pricePerSqm > filters.maxEurSqm) return false;
+    if (filters.minSqm !== '' && item.sqm < filters.minSqm) return false;
+    if (filters.minRooms !== '' && item.rooms < filters.minRooms) return false;
+    if (filters.maxSeaDistanceKm !== '' && item.seaDistanceKm > filters.maxSeaDistanceKm) {
+      return false;
+    }
+
+    if (q) {
+      const haystack = [
+        item.title,
+        item.municipality,
+        item.microZone,
+        item.description,
+        ...item.providers.map((p) => p.agencyName),
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
+    switch (filters.sortBy) {
+      case 'drop_pct':
+        return b.dropFromInitialPct - a.dropFromInitialPct || b.dealScore - a.dealScore;
+      case 'price_asc':
+        return a.currentPrice - b.currentPrice;
+      case 'eur_sqm_asc':
+        return a.pricePerSqm - b.pricePerSqm;
+      case 'newest':
+        return a.daysOnMarket - b.daysOnMarket;
+      case 'deal_score':
+      default:
+        return b.dealScore - a.dealScore;
+    }
+  });
+}
+
+export function detectProviderFromUrl(url: string): ProviderId {
+  const lower = url.toLowerCase();
+  if (lower.includes('immobiliare.it')) return 'immobiliare';
+  if (lower.includes('idealista.it')) return 'idealista';
+  if (lower.includes('casa.it')) return 'casait';
+  if (lower.includes('subito.it')) return 'subito';
+  if (lower.includes('pvp.giustizia') || lower.includes('astegiudiziarie') || lower.includes('astalegale')) {
+    return 'pvp_aste';
+  }
+  if (lower.includes('gate-away.com')) return 'gateaway';
+  return 'agenzia_diretta';
+}
+
+export function inferMunicipalityFromText(text: string): string {
+  const lower = text.toLowerCase();
+  for (const city of Object.keys(MUNICIPALITY_BENCHMARKS)) {
+    const slug = city.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const normalizedText = lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (normalizedText.includes(slug)) {
+      return city;
+    }
+  }
+  if (lower.includes('leuca')) return 'Castrignano del Capo';
+  if (lower.includes('pescoluse')) return 'Salve';
+  if (lower.includes('san-foca') || lower.includes('torre-dell-orso')) return 'Melendugno';
+  if (lower.includes('torre-lapillo')) return 'Porto Cesareo';
+  return 'Trani';
+}
+
+export function inferCategoryFromText(text: string): PropertyCategory {
+  const lower = text.toLowerCase();
+  if (lower.includes('asta') || lower.includes('pvp.giustizia')) return 'asta_opportunita';
+  if (lower.includes('masseria') || lower.includes('trullo') || lower.includes('pajara') || lower.includes('lamia')) {
+    return 'tipico_pugliese';
+  }
+  if (lower.includes('villa') || lower.includes('villetta')) return 'villa';
+  if (lower.includes('terreno') || lower.includes('rudere') || lower.includes('uliveto')) return 'terreno_rudere';
+  if (lower.includes('indipendente') || lower.includes('terracielo') || lower.includes('palazzotto')) {
+    return 'indipendente';
+  }
+  return 'appartamento';
+}
+
+export function formatEur(value: number): string {
+  return new Intl.NumberFormat('it-IT', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+export function formatDateIt(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('it-IT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}

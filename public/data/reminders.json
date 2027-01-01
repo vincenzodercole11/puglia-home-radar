@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rem-01",
+    "title": "Chiamare Puglia Mare & Dimore per visita Trilocale Porto Trani (chiedere margine a 205k)",
+    "kind": "ricontatto_agenzia",
+    "dueAt": "2027-01-02T10:00:00+01:00",
+    "listingId": "bat-trani-porto-01",
+    "listingTitle": "Trilocale in pietra vista Porto Turistico con terrazzino",
+    "municipality": "Trani",
+    "targetPrice": 205000,
+    "notes": "Segnalare che è in vendita da settembre con già 2 ribassi (da 255k a 219k). Verificare spese straordinarie facciata.",
+    "repeat": "once",
+    "sent": false,
+    "createdAt": "2027-01-01T16:00:00Z"
+  },
+  {
+    "id": "rem-02",
+    "title": "Verifica perizia e prenotazione visita custode Asta Settefrati Barletta",
+    "kind": "scadenza_asta_proposta",
+    "dueAt": "2027-01-05T09:30:00+01:00",
+    "listingId": "bat-barletta-asta-04",
+    "listingTitle": "Asta Tribunale Trani · Appartamento 110 mq Zona Settefrati",
+    "municipality": "Barletta",
+    "targetPrice": 96750,
+    "notes": "Udienza il 23/01/2027: richiedere visita tramite PVP almeno 15 giorni prima e verificare stato occupazione.",
+    "repeat": "once",
+    "sent": false,
+    "createdAt": "2027-01-01T16:10:00Z"
+  },
+  {
+    "id": "rem-03",
+    "title": "Sopralluogo weekend Salento: Dimora Porta Rudiae Lecce + Villetta Baia Verde Gallipoli",
+    "kind": "visita_sopralluogo",
+    "dueAt": "2027-01-09T11:00:00+01:00",
+    "listingId": "sal-lecce-barocco-09",
+    "listingTitle": "Dimora con volte a stella in pietra leccese a 300m da Porta Rudiae",
+    "municipality": "Lecce",
+    "targetPrice": 185000,
+    "notes": "Confrontare l'annuncio da 195k su Immobiliare con quello da 209k su Idealista prima di fissare l'appuntamento.",
+    "repeat": "once",
+    "sent": false,
+    "createdAt": "2027-01-01T16:20:00Z"
+  },
+  {
+    "id": "rem-04",
+    "title": "Digest Settimanale Ribassi & Arbitraggi BAT + Salento",
+    "kind": "report_periodico",
+    "dueAt": "2027-01-04T08:30:00+01:00",
+    "municipality": "BAT & Salento",
+    "notes": "Riepilogo automatico migliori ribassi ≥8% e immobili sotto media €/mq OMI.",
+    "repeat": "weekly",
+    "sent": false,
+    "createdAt": "2027-01-01T16:25:00Z"
+  }
+]

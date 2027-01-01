@@ -1,0 +1,50 @@
+name: Monitor Providers & Send Telegram Alerts/Reminders
+
+on:
+  schedule:
+    # Runs every 4 hours (at minute 15)
+    - cron: "15 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      send_digest:
+        description: "Invia anche il Digest riepilogativo BAT & Salento su Telegram"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Multi-Provider Monitor & Telegram Reminder Engine
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
+        run: node scripts/monitor-providers.mjs
+
+      - name: Commit updated price history & reminder states
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ -n "$(git status --porcelain public/data/)" ]]; then
+            git add public/data/listings.json public/data/reminders.json
+            git commit -m "chore(radar): automated price history & telegram reminder update"
+            git push
+          else
+            echo "No changes in public/data/ to commit."
+          fi

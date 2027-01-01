@@ -1,0 +1,50 @@
+[
+  {
+    "id": "watch-trani-01",
+    "label": "Ricerca Trani Porto & Lungomare < 250k",
+    "provider": "immobiliare",
+    "municipality": "Trani",
+    "macroArea": "bat",
+    "url": "https://www.immobiliare.it/vendita-case/trani/?prezzoMassimo=250000",
+    "targetMaxPrice": 250000,
+    "targetMaxEurSqm": 2300,
+    "active": true,
+    "createdAt": "2026-12-15T10:00:00Z"
+  },
+  {
+    "id": "watch-barletta-02",
+    "label": "Monitor Litoranea Barletta & Aste Tribunale Trani",
+    "provider": "pvp_aste",
+    "municipality": "Barletta",
+    "macroArea": "bat",
+    "url": "https://pvp.giustizia.it/pvp/",
+    "targetMaxPrice": 180000,
+    "targetMaxEurSqm": 1500,
+    "active": true,
+    "createdAt": "2026-12-18T09:30:00Z"
+  },
+  {
+    "id": "watch-salento-lecce-03",
+    "label": "Volte a stella Lecce & Masserie Nardò",
+    "provider": "idealista",
+    "municipality": "Lecce",
+    "macroArea": "salento",
+    "url": "https://www.idealista.it/vendita-case/lecce/centro-storico/",
+    "targetMaxPrice": 220000,
+    "targetMaxEurSqm": 1950,
+    "active": true,
+    "createdAt": "2026-12-20T14:00:00Z"
+  },
+  {
+    "id": "watch-salento-coste-04",
+    "label": "Opportunità Inverno Otranto, Gallipoli, Porto Cesareo",
+    "provider": "casait",
+    "municipality": "Gallipoli",
+    "macroArea": "salento",
+    "url": "https://www.casa.it/vendita/residenziale/gallipoli/",
+    "targetMaxPrice": 220000,
+    "targetMaxEurSqm": 2100,
+    "active": true,
+    "createdAt": "2026-12-22T11:15:00Z"
+  }
+]

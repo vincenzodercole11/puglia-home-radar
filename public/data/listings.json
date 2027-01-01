@@ -1,0 +1,926 @@
+[
+  {
+    "id": "bat-trani-porto-01",
+    "title": "Trilocale in pietra vista Porto Turistico con terrazzino",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Trani",
+    "microZone": "Porto / Centro Storico Ebraico",
+    "lat": 41.2809,
+    "lng": 16.4188,
+    "seaDistanceKm": 0.08,
+    "category": "appartamento",
+    "condition": "abitabile",
+    "strategies": ["casa_vacanze", "investimento_bnb", "prima_casa"],
+    "features": ["vista_mare", "terrazzo", "volte_pietra"],
+    "sqm": 92,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "2° senza ascensore",
+    "energyClass": "E",
+    "currentPrice": 219000,
+    "initialPrice": 255000,
+    "previousPrice": 238000,
+    "lastPriceChangeDate": "2026-12-28",
+    "listedAt": "2026-09-14",
+    "zoneBenchmarkEurSqm": 2750,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/trani/centro-storico/",
+        "price": 219000,
+        "agencyName": "Puglia Mare & Dimore Trani",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/trani-barletta-andria-trani/",
+        "price": 229000,
+        "agencyName": "Studio Cattedrale Immobiliare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-14", "price": 255000, "provider": "immobiliare", "note": "Prima pubblicazione" },
+      { "date": "2026-11-05", "price": 238000, "provider": "immobiliare", "note": "Primo adeguamento (-6.7%)" },
+      { "date": "2026-12-28", "price": 219000, "provider": "immobiliare", "note": "Nuovo ribasso fine anno (-8.0%)" }
+    ],
+    "description": "A 80 metri dalla banchina del Porto di Trani e dalla Cattedrale, appartamento con volte in tufo a vista, doppia esposizione e piccolo terrazzo vivibile. Ideale anche come doppia suite B&B; Idealista riporta ancora 229.000 €."
+  },
+  {
+    "id": "bat-trani-colonna-02",
+    "title": "Quadrilocale luminoso Zona Lungomare Colonna con box auto",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Trani",
+    "microZone": "Lungomare Cristoforo Colombo / Colonna",
+    "lat": 41.2688,
+    "lng": 16.4321,
+    "seaDistanceKm": 0.18,
+    "category": "appartamento",
+    "condition": "nuovo_ristrutturato",
+    "strategies": ["prima_casa", "casa_vacanze"],
+    "features": ["vista_mare", "box_posto_auto", "ascensore", "terrazzo"],
+    "sqm": 124,
+    "rooms": 4,
+    "bathrooms": 2,
+    "floor": "4° con ascensore",
+    "energyClass": "B",
+    "currentPrice": 268000,
+    "initialPrice": 285000,
+    "previousPrice": 285000,
+    "lastPriceChangeDate": "2026-12-22",
+    "listedAt": "2026-10-19",
+    "zoneBenchmarkEurSqm": 2450,
+    "primaryProvider": "idealista",
+    "providers": [
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/trani-barletta-andria-trani/",
+        "price": 268000,
+        "agencyName": "Tecnocasa Trani Sud",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "casait",
+        "url": "https://www.casa.it/vendita/residenziale/trani/",
+        "price": 268000,
+        "agencyName": "Tecnocasa Trani Sud",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-10-19", "price": 285000, "provider": "idealista" },
+      { "date": "2026-12-22", "price": 268000, "provider": "idealista", "note": "Ribasso pre-natalizio -17.000 €" }
+    ],
+    "description": "Ristrutturazione integrale 2024 a due passi dal Monastero di Colonna, balcone terrazzato vista scorcio mare, infissi triplo vetro e box di 21 mq incluso."
+  },
+  {
+    "id": "bat-barletta-ponente-03",
+    "title": "Attico Litoranea Pietro Mennea con veranda panoramica 45 mq",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Barletta",
+    "microZone": "Litoranea di Ponente",
+    "lat": 41.3249,
+    "lng": 16.2718,
+    "seaDistanceKm": 0.15,
+    "category": "appartamento",
+    "condition": "da_ristrutturare",
+    "strategies": ["prima_casa", "casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "terrazzo", "ascensore", "frazionabile"],
+    "sqm": 135,
+    "rooms": 4,
+    "bathrooms": 2,
+    "floor": "5° Attico",
+    "energyClass": "G",
+    "currentPrice": 189000,
+    "initialPrice": 225000,
+    "previousPrice": 205000,
+    "lastPriceChangeDate": "2026-12-30",
+    "listedAt": "2026-08-25",
+    "zoneBenchmarkEurSqm": 1950,
+    "primaryProvider": "subito",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/barletta/",
+        "price": 189000,
+        "agencyName": "Privato / Diretto su Subito",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/barletta/",
+        "price": 198000,
+        "agencyName": "Gabetti Barletta Mare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-08-25", "price": 225000, "provider": "immobiliare" },
+      { "date": "2026-10-30", "price": 205000, "provider": "immobiliare" },
+      { "date": "2026-12-15", "price": 198000, "provider": "immobiliare" },
+      { "date": "2026-12-30", "price": 189000, "provider": "subito", "note": "Annuncio diretto proprietario senza commissioni a 189k!" }
+    ],
+    "description": "Opportunità d'arbitraggio: presente sia tramite agenzia a 198k sia diretto su Subito a 189k (-16% dal prezzo iniziale). Circa 1.400 €/mq fronte spiaggia Ponente, frazionabile in due bilocali vista mare."
+  },
+  {
+    "id": "bat-barletta-asta-04",
+    "title": "Asta Tribunale Trani · Appartamento 110 mq Zona Settefrati",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Barletta",
+    "microZone": "Settefrati / Via Regina Margherita",
+    "lat": 41.3152,
+    "lng": 16.2904,
+    "seaDistanceKm": 0.9,
+    "category": "asta_opportunita",
+    "condition": "abitabile",
+    "strategies": ["prima_casa", "investimento_bnb"],
+    "features": ["ascensore", "box_posto_auto"],
+    "sqm": 110,
+    "rooms": 4,
+    "bathrooms": 1,
+    "floor": "3° con ascensore",
+    "energyClass": "F",
+    "currentPrice": 96750,
+    "initialPrice": 129000,
+    "previousPrice": 129000,
+    "lastPriceChangeDate": "2026-12-10",
+    "listedAt": "2026-11-12",
+    "auctionDate": "2027-01-23",
+    "zoneBenchmarkEurSqm": 1650,
+    "primaryProvider": "pvp_aste",
+    "providers": [
+      {
+        "provider": "pvp_aste",
+        "url": "https://pvp.giustizia.it/pvp/",
+        "price": 96750,
+        "agencyName": "Tribunale di Trani - Offerta Minima II Esperimento",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-20", "price": 129000, "provider": "pvp_aste", "note": "I Esperimento deserto" },
+      { "date": "2026-12-10", "price": 96750, "provider": "pvp_aste", "note": "Offerta minima ribassata -25%" }
+    ],
+    "description": "Secondo esperimento di vendita telematica sincrona mista presso Tribunale di Trani. Prezzo base ridotto a 879 €/mq contro 1.650 €/mq medi del quartiere Settefrati. Libero al decreto di trasferimento."
+  },
+  {
+    "id": "bat-bisceglie-salsello-05",
+    "title": "Villetta bifamiliare a 350m dalle calette di Salsello con giardino",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Bisceglie",
+    "microZone": "Salsello / Panoramica Umberto Paternostro",
+    "lat": 41.2484,
+    "lng": 16.4841,
+    "seaDistanceKm": 0.35,
+    "category": "villa",
+    "condition": "abitabile",
+    "strategies": ["prima_casa", "casa_vacanze"],
+    "features": ["giardino_terreno", "box_posto_auto", "terrazzo", "piscina_possibile"],
+    "sqm": 148,
+    "rooms": 5,
+    "bathrooms": 2,
+    "floor": "Piano Terra + 1°",
+    "energyClass": "D",
+    "currentPrice": 249000,
+    "initialPrice": 279000,
+    "previousPrice": 265000,
+    "lastPriceChangeDate": "2026-12-27",
+    "listedAt": "2026-09-02",
+    "zoneBenchmarkEurSqm": 2100,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/bisceglie/",
+        "price": 249000,
+        "agencyName": "Bisceglie Casa Mare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "casait",
+        "url": "https://www.casa.it/vendita/residenziale/bisceglie/",
+        "price": 255000,
+        "agencyName": "Bisceglie Casa Mare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-02", "price": 279000, "provider": "immobiliare" },
+      { "date": "2026-11-01", "price": 265000, "provider": "immobiliare" },
+      { "date": "2026-12-27", "price": 249000, "provider": "immobiliare", "note": "Aggiornato solo su Immobiliare (-10.8% totale)" }
+    ],
+    "description": "Villetta angolare con 380 mq di giardino pavimentato e agrumeto nella zona balneare nord di Bisceglie (verso Trani). Ideale residenziale estivo/annuale."
+  },
+  {
+    "id": "bat-andria-murgia-06",
+    "title": "Casale in pietra calcarea con 1.2 ettari uliveto zona Castel del Monte",
+    "macroArea": "bat",
+    "subZone": "bat_murgia_entroterra",
+    "province": "BT",
+    "municipality": "Andria",
+    "microZone": "Contrada Castel del Monte / Alta Murgia",
+    "lat": 41.1165,
+    "lng": 16.2692,
+    "seaDistanceKm": 22.0,
+    "category": "tipico_pugliese",
+    "condition": "da_ristrutturare",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["giardino_terreno", "volte_pietra", "piscina_possibile"],
+    "sqm": 165,
+    "rooms": 5,
+    "bathrooms": 2,
+    "floor": "Piano Terra",
+    "energyClass": "G",
+    "currentPrice": 138000,
+    "initialPrice": 165000,
+    "previousPrice": 152000,
+    "lastPriceChangeDate": "2026-12-19",
+    "listedAt": "2026-07-15",
+    "zoneBenchmarkEurSqm": 1150,
+    "primaryProvider": "gateaway",
+    "providers": [
+      {
+        "provider": "gateaway",
+        "url": "https://www.gate-away.com/properties/puglia/barletta-andria-trani/",
+        "price": 138000,
+        "agencyName": "Murgia Rural Estates",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/andria-barletta-andria-trani/",
+        "price": 138000,
+        "agencyName": "Murgia Rural Estates",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-07-15", "price": 165000, "provider": "idealista" },
+      { "date": "2026-10-10", "price": 152000, "provider": "idealista" },
+      { "date": "2026-12-19", "price": 138000, "provider": "gateaway", "note": "Taglio deciso (-16.4% complessivo)" }
+    ],
+    "description": "Lamione storico in pietra viva a 4 km da Castel del Monte con 260 ulivi cultivar Coratina in produzione, cisterna storica e allaccio elettrico. Ottimo per agriturismo/glamping."
+  },
+  {
+    "id": "bat-margherita-mare-07",
+    "title": "Bilocale ristrutturato prima fila spiaggia Margherita di Savoia",
+    "macroArea": "bat",
+    "subZone": "bat_costa",
+    "province": "BT",
+    "municipality": "Margherita di Savoia",
+    "microZone": "Lungomare Cristoforo Colombo / Terme",
+    "lat": 41.3769,
+    "lng": 16.1463,
+    "seaDistanceKm": 0.05,
+    "category": "appartamento",
+    "condition": "nuovo_ristrutturato",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "terrazzo"],
+    "sqm": 58,
+    "rooms": 2,
+    "bathrooms": 1,
+    "floor": "2°",
+    "energyClass": "C",
+    "currentPrice": 84000,
+    "initialPrice": 84000,
+    "listedAt": "2026-12-29",
+    "zoneBenchmarkEurSqm": 1620,
+    "primaryProvider": "subito",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/annunci-puglia/vendita/appartamenti/barletta-andria-trani/margherita-di-savoia/",
+        "price": 84000,
+        "agencyName": "Saline Immobiliare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-12-29", "price": 84000, "provider": "subito", "note": "Nuova uscita fine anno" }
+    ],
+    "description": "Appena uscito: 58 mq chiavi in mano fronte stabilimenti termali e lidi sabbiosi, arredo incluso, rendita estiva documentabile 9-11% lordo."
+  },
+  {
+    "id": "bat-canosa-storico-08",
+    "title": "Terracielo indipendente Centro Storico Canosa con lastrico solare",
+    "macroArea": "bat",
+    "subZone": "bat_murgia_entroterra",
+    "province": "BT",
+    "municipality": "Canosa di Puglia",
+    "microZone": "Centro Storico / Cattedrale San Sabino",
+    "lat": 41.2229,
+    "lng": 16.0658,
+    "seaDistanceKm": 21.0,
+    "category": "indipendente",
+    "condition": "abitabile",
+    "strategies": ["prima_casa", "investimento_bnb"],
+    "features": ["terrazzo", "volte_pietra", "box_posto_auto"],
+    "sqm": 115,
+    "rooms": 4,
+    "bathrooms": 2,
+    "floor": "Terra-Cielo",
+    "energyClass": "F",
+    "currentPrice": 69000,
+    "initialPrice": 79000,
+    "previousPrice": 79000,
+    "lastPriceChangeDate": "2026-11-20",
+    "listedAt": "2026-08-01",
+    "zoneBenchmarkEurSqm": 920,
+    "primaryProvider": "agenzia_diretta",
+    "providers": [
+      {
+        "provider": "agenzia_diretta",
+        "url": "https://www.tecnocasa.it/vendita/case/barletta-andria-trani/canosa-di-puglia.html",
+        "price": 69000,
+        "agencyName": "Agenzia Daunia & Ofanto",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-08-01", "price": 79000, "provider": "agenzia_diretta" },
+      { "date": "2026-11-20", "price": 69000, "provider": "agenzia_diretta", "note": "Ribasso a 600 €/mq" }
+    ],
+    "description": "Soluzione indipendente senza condominio a 600 €/mq (-34% rispetto alla media comunale), con tavernetta in tufo al piano terra e lastrico solare esclusivo."
+  },
+  {
+    "id": "sal-lecce-barocco-09",
+    "title": "Dimora con volte a stella in pietra leccese a 300m da Porta Rudiae",
+    "macroArea": "salento",
+    "subZone": "salento_lecce_barocco",
+    "province": "LE",
+    "municipality": "Lecce",
+    "microZone": "Centro Storico / Porta Rudiae",
+    "lat": 40.3502,
+    "lng": 18.1654,
+    "seaDistanceKm": 12.0,
+    "category": "tipico_pugliese",
+    "condition": "abitabile",
+    "strategies": ["investimento_bnb", "casa_vacanze", "prima_casa"],
+    "features": ["volte_pietra", "terrazzo", "frazionabile"],
+    "sqm": 108,
+    "rooms": 4,
+    "bathrooms": 2,
+    "floor": "1° + Area Solare esclusiva",
+    "energyClass": "E",
+    "currentPrice": 195000,
+    "initialPrice": 230000,
+    "previousPrice": 212000,
+    "lastPriceChangeDate": "2026-12-29",
+    "listedAt": "2026-09-10",
+    "zoneBenchmarkEurSqm": 2350,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/lecce/centro-storico/",
+        "price": 195000,
+        "agencyName": "Salento Barocco Luxury",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/lecce/centro-storico/",
+        "price": 209000,
+        "agencyName": "Grimaldi Lecce Centro",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-10", "price": 230000, "provider": "immobiliare" },
+      { "date": "2026-11-14", "price": 212000, "provider": "immobiliare" },
+      { "date": "2026-12-29", "price": 195000, "provider": "immobiliare", "note": "Forte ribasso fine anno (-15.2% totale)" }
+    ],
+    "description": "4 vani con splendide volte a stella sabbiate e cementine originali + area solare attrezzabile sopra i tetti barocchi. A 1.805 €/mq nel centro storico di Lecce con 14.000 € di differenza tra i due portali!"
+  },
+  {
+    "id": "sal-otranto-mare-10",
+    "title": "Trilocale vista Baia dei Turchi / Lungomare degli Eroi Otranto",
+    "macroArea": "salento",
+    "subZone": "salento_adriatico",
+    "province": "LE",
+    "municipality": "Otranto",
+    "microZone": "Lungomare degli Eroi / Bastioni",
+    "lat": 40.1476,
+    "lng": 18.4879,
+    "seaDistanceKm": 0.12,
+    "category": "appartamento",
+    "condition": "nuovo_ristrutturato",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "terrazzo", "box_posto_auto"],
+    "sqm": 82,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "2°",
+    "energyClass": "B",
+    "currentPrice": 214000,
+    "initialPrice": 245000,
+    "previousPrice": 229000,
+    "lastPriceChangeDate": "2026-12-23",
+    "listedAt": "2026-09-25",
+    "zoneBenchmarkEurSqm": 2850,
+    "primaryProvider": "idealista",
+    "providers": [
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/otranto-lecce/",
+        "price": 214000,
+        "agencyName": "Otranto Costa d'Oriente",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "gateaway",
+        "url": "https://www.gate-away.com/properties/puglia/lecce/otranto/",
+        "price": 225000,
+        "agencyName": "Apulia Sea Homes",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-25", "price": 245000, "provider": "gateaway" },
+      { "date": "2026-11-12", "price": 229000, "provider": "idealista" },
+      { "date": "2026-12-23", "price": 214000, "provider": "idealista", "note": "Ribasso invernale post-stagione (-12.7%)" }
+    ],
+    "description": "Finestra invernale ideale su Otranto: trilocale già avviato con CIN attivo per locazioni brevi a 120 metri dalla spiaggia cittadina e posto auto scoperto in corte."
+  },
+  {
+    "id": "sal-gallipoli-baiaverde-11",
+    "title": "Villetta piano terra indipendente Baia Verde a 250m dalla spiaggia",
+    "macroArea": "salento",
+    "subZone": "salento_ionico",
+    "province": "LE",
+    "municipality": "Gallipoli",
+    "microZone": "Baia Verde / Lido San Giovanni",
+    "lat": 40.0338,
+    "lng": 18.0124,
+    "seaDistanceKm": 0.25,
+    "category": "villa",
+    "condition": "abitabile",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["giardino_terreno", "box_posto_auto", "terrazzo"],
+    "sqm": 88,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "Piano Terra",
+    "energyClass": "E",
+    "currentPrice": 159000,
+    "initialPrice": 185000,
+    "previousPrice": 172000,
+    "lastPriceChangeDate": "2026-12-31",
+    "listedAt": "2026-09-18",
+    "zoneBenchmarkEurSqm": 2250,
+    "primaryProvider": "casait",
+    "providers": [
+      {
+        "provider": "casait",
+        "url": "https://www.casa.it/vendita/residenziale/gallipoli/",
+        "price": 159000,
+        "agencyName": "Gallipoli Mare Reale",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/gallipoli/baia-verde/",
+        "price": 168000,
+        "agencyName": "Gallipoli Mare Reale",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-18", "price": 185000, "provider": "immobiliare" },
+      { "date": "2026-11-09", "price": 172000, "provider": "immobiliare" },
+      { "date": "2026-12-31", "price": 159000, "provider": "casait", "note": "Ribasso ultimo dell'anno su Casa.it (-14.1%)" }
+    ],
+    "description": "Corte esclusiva fronte/retro di 110 mq con doccia esterna e doppio posto auto a 250 metri dalla sabbia di Baia Verde. Casa.it già aggiornato a 159k (1.806 €/mq), Immobiliare ancora a 168k."
+  },
+  {
+    "id": "sal-nardo-santacaterina-12",
+    "title": "Masseria / Casale con pajara antica tra Nardò e Porto Selvaggio",
+    "macroArea": "salento",
+    "subZone": "salento_ionico",
+    "province": "LE",
+    "municipality": "Nardò",
+    "microZone": "Cenate / Parco Porto Selvaggio",
+    "lat": 40.1592,
+    "lng": 17.9945,
+    "seaDistanceKm": 2.1,
+    "category": "tipico_pugliese",
+    "condition": "da_ristrutturare",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["giardino_terreno", "volte_pietra", "piscina_possibile", "frazionabile"],
+    "sqm": 185,
+    "rooms": 6,
+    "bathrooms": 2,
+    "floor": "Piano Terra",
+    "energyClass": "G",
+    "currentPrice": 210000,
+    "initialPrice": 248000,
+    "previousPrice": 228000,
+    "lastPriceChangeDate": "2026-12-20",
+    "listedAt": "2026-08-12",
+    "zoneBenchmarkEurSqm": 1750,
+    "primaryProvider": "gateaway",
+    "providers": [
+      {
+        "provider": "gateaway",
+        "url": "https://www.gate-away.com/properties/puglia/lecce/nardo/",
+        "price": 210000,
+        "agencyName": "Nardò Country & Villas",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/nardo/",
+        "price": 210000,
+        "agencyName": "Nardò Country & Villas",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-08-12", "price": 248000, "provider": "gateaway" },
+      { "date": "2026-10-28", "price": 228000, "provider": "gateaway" },
+      { "date": "2026-12-20", "price": 210000, "provider": "gateaway", "note": "Ribasso a 1.135 €/mq (-15.3%)" }
+    ],
+    "description": "Nella prestigiosa campagna delle Cenate tra Nardò, Santa Caterina e la riserva di Porto Selvaggio: casale con volte a botte, pajara in pietra a secco e 8.500 mq di parco compatibile con piscina 40 mq."
+  },
+  {
+    "id": "sal-portocesareo-asta-13",
+    "title": "Asta Tribunale Lecce · Villino indipendente Torre Lapillo a 400m dal mare",
+    "macroArea": "salento",
+    "subZone": "salento_ionico",
+    "province": "LE",
+    "municipality": "Porto Cesareo",
+    "microZone": "Torre Lapillo",
+    "lat": 40.2856,
+    "lng": 17.8511,
+    "seaDistanceKm": 0.4,
+    "category": "asta_opportunita",
+    "condition": "abitabile",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["giardino_terreno", "terrazzo", "box_posto_auto"],
+    "sqm": 98,
+    "rooms": 4,
+    "bathrooms": 1,
+    "floor": "Piano Terra",
+    "energyClass": "F",
+    "currentPrice": 112500,
+    "initialPrice": 150000,
+    "previousPrice": 150000,
+    "lastPriceChangeDate": "2026-12-05",
+    "listedAt": "2026-11-18",
+    "auctionDate": "2027-01-29",
+    "zoneBenchmarkEurSqm": 2250,
+    "primaryProvider": "pvp_aste",
+    "providers": [
+      {
+        "provider": "pvp_aste",
+        "url": "https://pvp.giustizia.it/pvp/",
+        "price": 112500,
+        "agencyName": "Tribunale di Lecce - Vendita Senza Incanto",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-12", "price": 150000, "provider": "pvp_aste", "note": "Valore perizia CTU" },
+      { "date": "2026-12-05", "price": 112500, "provider": "pvp_aste", "note": "Offerta minima 1.148 €/mq (-49% vs zona)" }
+    ],
+    "description": "Villino con concessione in sanatoria regolarizzata in perizia a 400m dalle dune di Torre Lapillo. Offerta minima a quasi metà del valore €/mq di mercato di Porto Cesareo."
+  },
+  {
+    "id": "sal-castro-panoramica-14",
+    "title": "Casa indipendente con terrazza vista scogliera Castro Marina",
+    "macroArea": "salento",
+    "subZone": "salento_adriatico",
+    "province": "LE",
+    "municipality": "Castro",
+    "microZone": "Castro Alta / Discesa Grotta Zinzulusa",
+    "lat": 40.0049,
+    "lng": 18.4268,
+    "seaDistanceKm": 0.25,
+    "category": "indipendente",
+    "condition": "abitabile",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "terrazzo", "volte_pietra"],
+    "sqm": 94,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "Terra-Cielo",
+    "energyClass": "E",
+    "currentPrice": 225000,
+    "initialPrice": 225000,
+    "listedAt": "2026-08-29",
+    "zoneBenchmarkEurSqm": 2550,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/castro-le/",
+        "price": 225000,
+        "agencyName": "Adriatico Salentino RE",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-08-29", "price": 225000, "provider": "immobiliare", "note": "Prezzo invariato da >120 giorni" }
+    ],
+    "description": "Immobile fermo sul mercato da oltre 4 mesi senza ancora ribassi ufficiali: vista mare totale sul canale d'Otranto, ottimo candidato per offerta d'acquisto aggressiva (-12/-15%)."
+  },
+  {
+    "id": "sal-melendugno-sanfoca-15",
+    "title": "Appartamento indipendente piano primo a 200m dal porto di San Foca",
+    "macroArea": "salento",
+    "subZone": "salento_adriatico",
+    "province": "LE",
+    "municipality": "Melendugno",
+    "microZone": "San Foca / Torre dell'Orso",
+    "lat": 40.2994,
+    "lng": 18.4066,
+    "seaDistanceKm": 0.2,
+    "category": "indipendente",
+    "condition": "nuovo_ristrutturato",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "terrazzo"],
+    "sqm": 76,
+    "rooms": 3,
+    "bathrooms": 1,
+    "floor": "1° Indipendente",
+    "energyClass": "C",
+    "currentPrice": 139000,
+    "initialPrice": 155000,
+    "previousPrice": 155000,
+    "lastPriceChangeDate": "2026-12-26",
+    "listedAt": "2026-10-14",
+    "zoneBenchmarkEurSqm": 2100,
+    "primaryProvider": "subito",
+    "providers": [
+      {
+        "provider": "subito",
+        "url": "https://www.subito.it/annunci-puglia/vendita/appartamenti/lecce/melendugno/",
+        "price": 139000,
+        "agencyName": "Marine di Melendugno Casa",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "idealista",
+        "url": "https://www.idealista.it/vendita-case/melendugno-lecce/",
+        "price": 145000,
+        "agencyName": "Marine di Melendugno Casa",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-10-14", "price": 155000, "provider": "idealista" },
+      { "date": "2026-12-26", "price": 139000, "provider": "subito", "note": "Ribasso Santo Stefano (-10.3%)" }
+    ],
+    "isBackOnMarket": true,
+    "description": "Rientrato sul mercato dopo proposta vincolata a mutuo non perfezionata, con taglio immediato a 139.000 € su Subito.it e area solare vista porto."
+  },
+  {
+    "id": "sal-salve-pescoluse-16",
+    "title": "Pajara vista mare con progetto approvato piscina sopra Pescoluse",
+    "macroArea": "salento",
+    "subZone": "salento_ionico",
+    "province": "LE",
+    "municipality": "Salve",
+    "microZone": "Collina Pescoluse / Maldive del Salento",
+    "lat": 39.8442,
+    "lng": 18.2581,
+    "seaDistanceKm": 1.4,
+    "category": "terreno_rudere",
+    "condition": "grezzo_rudere",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "giardino_terreno", "volte_pietra", "piscina_possibile"],
+    "sqm": 75,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "Piano Terra",
+    "energyClass": "Esente",
+    "currentPrice": 118000,
+    "initialPrice": 135000,
+    "previousPrice": 135000,
+    "lastPriceChangeDate": "2026-12-18",
+    "listedAt": "2026-10-02",
+    "zoneBenchmarkEurSqm": 2150,
+    "primaryProvider": "gateaway",
+    "providers": [
+      {
+        "provider": "gateaway",
+        "url": "https://www.gate-away.com/properties/puglia/lecce/salve/",
+        "price": 118000,
+        "agencyName": "Capo di Leuca Projects",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-10-02", "price": 135000, "provider": "gateaway" },
+      { "date": "2026-12-18", "price": 118000, "provider": "gateaway", "note": "Ribassato di 17.000 € (-12.6%)" }
+    ],
+    "description": "Terreno panoramico di 5.200 mq vista Ionio con antica pajara e permesso di costruire ritirato per ampliamento a 75 mq + pergolati e piccola vasca idromassaggio."
+  },
+  {
+    "id": "sal-specchia-borgo-17",
+    "title": "Palazzotto a corte con frantoio ipogeo nel borgo antico di Specchia",
+    "macroArea": "salento",
+    "subZone": "salento_entroterra",
+    "province": "LE",
+    "municipality": "Specchia",
+    "microZone": "Borgo Antico (Uno dei Borghi più belli d'Italia)",
+    "lat": 39.9404,
+    "lng": 18.2991,
+    "seaDistanceKm": 11.0,
+    "category": "tipico_pugliese",
+    "condition": "da_ristrutturare",
+    "strategies": ["investimento_bnb", "casa_vacanze"],
+    "features": ["volte_pietra", "terrazzo", "giardino_terreno", "frazionabile"],
+    "sqm": 160,
+    "rooms": 6,
+    "bathrooms": 2,
+    "floor": "Terra-Cielo",
+    "energyClass": "G",
+    "currentPrice": 109000,
+    "initialPrice": 128000,
+    "previousPrice": 119000,
+    "lastPriceChangeDate": "2026-12-21",
+    "listedAt": "2026-08-18",
+    "zoneBenchmarkEurSqm": 1120,
+    "primaryProvider": "agenzia_diretta",
+    "providers": [
+      {
+        "provider": "agenzia_diretta",
+        "url": "https://www.immobiliare.it/vendita-case/specchia/",
+        "price": 109000,
+        "agencyName": "Borghi del Capo Immobiliare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      },
+      {
+        "provider": "casait",
+        "url": "https://www.casa.it/vendita/residenziale/specchia/",
+        "price": 115000,
+        "agencyName": "Borghi del Capo Immobiliare",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-08-18", "price": 128000, "provider": "casait" },
+      { "date": "2026-10-22", "price": 119000, "provider": "casait" },
+      { "date": "2026-12-21", "price": 109000, "provider": "agenzia_diretta", "note": "681 €/mq sul sito diretto agenzia (-14.8%)" }
+    ],
+    "description": "A soli 681 €/mq nel cuore di Specchia, a 12 minuti sia dall'Adriatico (Tricase Porto) sia dallo Ionio (Pescoluse). Ideale per boutique B&B a 3-4 camere con corte interna."
+  },
+  {
+    "id": "sal-leuca-villa-18",
+    "title": "Villa mediterranea vista Punta Meliso e Faro di Santa Maria di Leuca",
+    "macroArea": "salento",
+    "subZone": "salento_adriatico",
+    "province": "LE",
+    "municipality": "Castrignano del Capo",
+    "microZone": "Santa Maria di Leuca / Punta Ristola",
+    "lat": 39.7968,
+    "lng": 18.3592,
+    "seaDistanceKm": 0.45,
+    "category": "villa",
+    "condition": "abitabile",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["vista_mare", "giardino_terreno", "terrazzo", "box_posto_auto", "piscina_possibile"],
+    "sqm": 142,
+    "rooms": 5,
+    "bathrooms": 3,
+    "floor": "Piano Terra + Terrazza",
+    "energyClass": "D",
+    "currentPrice": 289000,
+    "initialPrice": 320000,
+    "previousPrice": 320000,
+    "lastPriceChangeDate": "2026-12-29",
+    "listedAt": "2026-12-27",
+    "zoneBenchmarkEurSqm": 2400,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/castrignano-del-capo/santa-maria-di-leuca/",
+        "price": 289000,
+        "agencyName": "Finibus Terrae Real Estate",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-12-27", "price": 320000, "provider": "immobiliare" },
+      { "date": "2026-12-29", "price": 289000, "provider": "immobiliare", "note": "Correzione immediata prezzo per vendita rapida (-9.7%)" }
+    ],
+    "description": "Nuova acquisizione con riposizionamento lampo sotto i 300k: tre camere con bagno en-suite, porticato in pietra e vista sulla baia di Leuca."
+  },
+  {
+    "id": "br-ostuni-lamia-19",
+    "title": "Trullo saraceno e lamia ristrutturata tra Ostuni e il mare",
+    "macroArea": "brindisi_alto_salento",
+    "subZone": "altre_puglia",
+    "province": "BR",
+    "municipality": "Ostuni",
+    "microZone": "Contrada Lamacavallo / Direttrice Mare",
+    "lat": 40.7462,
+    "lng": 17.5944,
+    "seaDistanceKm": 5.5,
+    "category": "tipico_pugliese",
+    "condition": "nuovo_ristrutturato",
+    "strategies": ["casa_vacanze", "investimento_bnb"],
+    "features": ["giardino_terreno", "volte_pietra", "piscina_possibile"],
+    "sqm": 95,
+    "rooms": 3,
+    "bathrooms": 2,
+    "floor": "Piano Terra",
+    "energyClass": "C",
+    "currentPrice": 235000,
+    "initialPrice": 260000,
+    "previousPrice": 260000,
+    "lastPriceChangeDate": "2026-12-16",
+    "listedAt": "2026-09-30",
+    "zoneBenchmarkEurSqm": 2650,
+    "primaryProvider": "gateaway",
+    "providers": [
+      {
+        "provider": "gateaway",
+        "url": "https://www.gate-away.com/properties/puglia/brindisi/ostuni/",
+        "price": 235000,
+        "agencyName": "Città Bianca Dimore",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-09-30", "price": 260000, "provider": "gateaway" },
+      { "date": "2026-12-16", "price": 235000, "provider": "gateaway", "note": "Ribasso -25.000 € (-9.6%)" }
+    ],
+    "description": "Benchmark Alto Salento: cono autentico + lamia in calce bianca tra Città Bianca e Rosa Marina, pronto per stagione estiva."
+  },
+  {
+    "id": "ba-monopoli-storico-20",
+    "title": "Bilocale indipendente a 150m da Cala Porta Vecchia Monopoli",
+    "macroArea": "bari_itria",
+    "subZone": "altre_puglia",
+    "province": "BA",
+    "municipality": "Monopoli",
+    "microZone": "Centro Storico / Cala Porta Vecchia",
+    "lat": 40.9508,
+    "lng": 17.3042,
+    "seaDistanceKm": 0.15,
+    "category": "indipendente",
+    "condition": "abitabile",
+    "strategies": ["investimento_bnb", "casa_vacanze"],
+    "features": ["volte_pietra", "vista_mare"],
+    "sqm": 62,
+    "rooms": 2,
+    "bathrooms": 1,
+    "floor": "1°",
+    "energyClass": "E",
+    "currentPrice": 178000,
+    "initialPrice": 195000,
+    "previousPrice": 195000,
+    "lastPriceChangeDate": "2026-12-14",
+    "listedAt": "2026-10-08",
+    "zoneBenchmarkEurSqm": 2950,
+    "primaryProvider": "immobiliare",
+    "providers": [
+      {
+        "provider": "immobiliare",
+        "url": "https://www.immobiliare.it/vendita-case/monopoli/centro-storico/",
+        "price": 178000,
+        "agencyName": "Monopoli Costa Sud",
+        "lastChecked": "2027-01-01T15:00:00Z"
+      }
+    ],
+    "priceHistory": [
+      { "date": "2026-10-08", "price": 195000, "provider": "immobiliare" },
+      { "date": "2026-12-14", "price": 178000, "provider": "immobiliare", "note": "Ribasso -8.7%" }
+    ],
+    "description": "Punto di riferimento Costa Sud Bari per confrontare i multipli €/mq con Trani, Bisceglie e Otranto."
+  }
+]
