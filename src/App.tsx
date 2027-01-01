@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   CalendarClock,
+  Download,
   ExternalLink,
   Filter,
   List,
@@ -20,6 +21,13 @@ import { AddListingModal } from './components/AddListingModal';
 import { FilterSidebar } from './components/FilterSidebar';
 import { ListingDetailDrawer } from './components/ListingDetailDrawer';
 import { BeforeInstallPromptEvent, MobileAppModal } from './components/MobileAppModal';
+import {
+  AppUpdater,
+  fetchLatestReleaseInfo,
+  isNativeAndroidApk,
+  NativeAppInfo,
+  RemoteReleaseInfo,
+} from './utils/appUpdater';
 import { PugliaMap } from './components/PugliaMap';
 import { TelegramCenterModal } from './components/TelegramCenterModal';
 import {
@@ -197,13 +205,67 @@ export function App() {
   const [showAppModal, setShowAppModal] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState<boolean>(false);
+  const [nativeInfo, setNativeInfo] = useState<NativeAppInfo | null>(null);
+  const [latestRelease, setLatestRelease] = useState<RemoteReleaseInfo | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState<RemoteReleaseInfo | null>(null);
+  const [updateProgressPct, setUpdateProgressPct] = useState<number | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState<boolean>(false);
+  const [autoUpdateApk, setAutoUpdateApk] = useState<boolean>(() => {
+    return localStorage.getItem('phr_auto_update_apk') !== 'false';
+  });
   const [toast, setToast] = useState<string | null>(null);
+
+  const isNativeAndroid = useMemo(() => isNativeAndroidApk(), []);
+
+  const triggerNativeApkUpdate = async (release: RemoteReleaseInfo) => {
+    if (!isNativeAndroid) return;
+    try {
+      setUpdateProgressPct(1);
+      const res = await AppUpdater.downloadAndInstall({ url: release.apkUrl });
+      if (res.status === 'permission_requested') {
+        notifyToast('Attiva "Consenti da questa sorgente" per completare l’auto-update!');
+      } else {
+        notifyToast(`🚀 Apertura installer Puglia Radar v${release.versionName}...`);
+      }
+    } catch (err) {
+      notifyToast(
+        `Errore auto-update: ${err instanceof Error ? err.message : 'riprova dal menu App'}`
+      );
+    } finally {
+      setUpdateProgressPct(null);
+    }
+  };
+
+  const checkForApkUpdates = async (allowAutoStart: boolean) => {
+    setIsCheckingUpdate(true);
+    try {
+      const remote = await fetchLatestReleaseInfo();
+      if (remote) setLatestRelease(remote);
+      if (!isNativeAndroid || !remote) return;
+
+      const local = await AppUpdater.getAppInfo();
+      setNativeInfo(local);
+
+      if (remote.versionCode > local.versionCode) {
+        setUpdateAvailable(remote);
+        if (allowAutoStart && autoUpdateApk) {
+          await triggerNativeApkUpdate(remote);
+        }
+      } else {
+        setUpdateAvailable(null);
+      }
+    } catch {
+      // Ignore transient network failures
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
-      (window.location.hostname === 'localhost' && !window.location.port);
+      isNativeAndroid;
     setIsStandalone(standalone);
 
     const handler = (e: Event) => {
@@ -211,7 +273,30 @@ export function App() {
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+
+    let listenerPromise: ReturnType<typeof AppUpdater.addListener> | null = null;
+    if (isNativeAndroid) {
+      listenerPromise = AppUpdater.addListener('downloadProgress', (ev) => {
+        setUpdateProgressPct(ev.percent);
+      });
+    }
+
+    checkForApkUpdates(true);
+
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible' && isNativeAndroid) {
+        checkForApkUpdates(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (listenerPromise) {
+        listenerPromise.then((h) => h.remove()).catch(() => {});
+      }
+    };
   }, []);
 
   const notifyToast = (msg: string) => {
@@ -742,6 +827,42 @@ export function App() {
         </div>
       </header>
 
+      {/* Native APK Auto-Update Banner & Live Download Progress */}
+      {(updateAvailable || updateProgressPct !== null) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-emerald-500/40 bg-emerald-950/90 px-4 py-2 text-xs text-emerald-100">
+          <div className="flex items-center gap-2">
+            <Download className="h-4 w-4 animate-bounce text-emerald-400" />
+            {updateProgressPct !== null ? (
+              <span>
+                Scaricamento aggiornamento <strong>Puglia Radar v{updateAvailable?.versionName}</strong>:{' '}
+                <strong>{updateProgressPct}%</strong>
+              </span>
+            ) : (
+              <span>
+                Nuova versione disponibile: <strong>Puglia Radar v{updateAvailable?.versionName}</strong>
+              </span>
+            )}
+          </div>
+          {updateProgressPct !== null ? (
+            <div className="h-2 w-36 overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full bg-emerald-400 transition-all duration-200"
+                style={{ width: `${updateProgressPct}%` }}
+              />
+            </div>
+          ) : (
+            updateAvailable && (
+              <button
+                onClick={() => triggerNativeApkUpdate(updateAvailable)}
+                className="rounded-lg bg-emerald-400 px-3 py-1 font-extrabold text-slate-950 hover:bg-emerald-300"
+              >
+                Aggiorna Ora
+              </button>
+            )
+          )}
+        </div>
+      )}
+
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-[1400] flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
@@ -1086,6 +1207,12 @@ export function App() {
         isOpen={showAppModal}
         installPrompt={installPrompt}
         isStandalone={isStandalone}
+        isNativeAndroid={isNativeAndroid}
+        nativeInfo={nativeInfo}
+        latestRelease={latestRelease}
+        autoUpdateApk={autoUpdateApk}
+        isCheckingUpdate={isCheckingUpdate}
+        updateProgressPct={updateProgressPct}
         onClose={() => setShowAppModal(false)}
         onTriggerPwaInstall={async () => {
           if (!installPrompt) return;
@@ -1095,6 +1222,16 @@ export function App() {
             setInstallPrompt(null);
             setShowAppModal(false);
             notifyToast('📲 App Puglia Radar installata!');
+          }
+        }}
+        onToggleAutoUpdateApk={(val) => {
+          setAutoUpdateApk(val);
+          localStorage.setItem('phr_auto_update_apk', String(val));
+        }}
+        onCheckAndUpdateNow={async () => {
+          await checkForApkUpdates(true);
+          if (!updateAvailable) {
+            notifyToast('✅ Puglia Radar è già all’ultima versione disponibile!');
           }
         }}
       />
