@@ -861,12 +861,24 @@ export function App() {
                           </div>
                         </div>
 
-                        {/* Title */}
-                        <h3 className="text-xs font-bold leading-snug text-slate-100 group-hover:text-amber-300">
-                          {item.title}
-                        </h3>
-                        <div className="mt-0.5 text-[11px] text-slate-400">
-                          {item.microZone} · {item.sqm} mq · {item.rooms} vani · Mare {item.seaDistanceKm} km
+                        {/* Title + Optional Thumbnail */}
+                        <div className="flex gap-2.5">
+                          {item.imageUrl && (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              loading="lazy"
+                              className="h-14 w-20 shrink-0 rounded-lg border border-slate-800 object-cover"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="line-clamp-2 text-xs font-bold leading-snug text-slate-100 group-hover:text-amber-300">
+                              {item.title}
+                            </h3>
+                            <div className="mt-0.5 truncate text-[11px] text-slate-400">
+                              {item.microZone} · {item.sqm} mq · {item.rooms} vani
+                            </div>
+                          </div>
                         </div>
 
                         {/* Price & Drop Row */}

@@ -119,6 +119,26 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
 
       {/* Body */}
       <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
+        {/* Real Property Photo */}
+        {listing.imageUrl && (
+          <div className="relative h-44 w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+            <img
+              src={listing.imageUrl}
+              alt={listing.title}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+            <a
+              href={listing.providers[0]?.url}
+              target="_blank"
+              rel="noreferrer"
+              className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-amber-300 backdrop-blur-sm hover:bg-slate-900"
+            >
+              Apri annuncio originale <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        )}
+
         {/* Price & Drop Summary Box */}
         <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
           <div className="flex items-baseline justify-between">
@@ -292,6 +312,45 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
                   </a>
                 );
               })}
+          </div>
+
+          {/* Quick Verified Cross-Portal Search Links (for browser-only portals) */}
+          <div className="rounded-xl border border-slate-800/90 bg-slate-950/60 p-2.5">
+            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Confronta stesso comune & fascia prezzo su altri portali:
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <a
+                href={`https://www.immobiliare.it/vendita-case/${listing.municipality
+                  .toLowerCase()
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .replace(/\s+/g, '-')}/?prezzoMassimo=${Math.ceil((listing.currentPrice * 1.15) / 10000) * 10000}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20"
+              >
+                Immobiliare.it ({listing.municipality}) <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={`https://www.google.com/search?q=${encodeURIComponent(
+                  `site:idealista.it vendita case ${listing.municipality} ${listing.sqm} mq`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 rounded-lg border border-lime-500/30 bg-lime-500/10 px-2 py-1 text-[11px] font-semibold text-lime-300 hover:bg-lime-500/20"
+              >
+                Idealista ({listing.municipality}) <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href="https://pvp.giustizia.it/pvp/"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-1 text-[11px] font-semibold text-purple-300 hover:bg-purple-500/20"
+              >
+                Portale Aste PVP <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
         </div>
 
