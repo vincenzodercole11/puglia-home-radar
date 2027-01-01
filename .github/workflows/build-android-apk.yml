@@ -1,0 +1,74 @@
+name: Build Puglia Radar Native Android APK & Release
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "android/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Setup Java 21 (Required by Capacitor Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci || npm install
+          npm run build
+          npx cap sync android
+
+      - name: Build Signed Installable Android APK
+        working-directory: ./android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../puglia-radar.apk
+
+      - name: Upload Puglia Radar APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: puglia-radar-apk
+          path: puglia-radar.apk
+
+      - name: Publish / Update Latest GitHub Release with APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" puglia-radar.apk --clobber
+          else
+            gh release create "$TAG" puglia-radar.apk \
+              --title "Puglia Radar · App Android Nativa (.apk)" \
+              --notes "Pacchetto Android nativo auto-compilato da GitHub Actions (Capacitor). Include sincronizzazione live con le 7 Macrozone Puglia e supporto al menu nativo Condividi di Android." \
+              --latest
+          fi

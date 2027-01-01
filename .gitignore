@@ -4,3 +4,11 @@ dist
 *.local
 .env
 .env.*
+tsconfig.tsbuildinfo
+android/.gradle
+android/build
+android/app/build
+android/app/src/main/assets/public
+android/local.properties
+ios/App/App/public
+ios/App/Pods
