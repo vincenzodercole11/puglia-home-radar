@@ -984,7 +984,7 @@ export function App() {
                 Puglia Radar
               </h1>
               <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                v1.0.9
+                v1.0.10
               </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
