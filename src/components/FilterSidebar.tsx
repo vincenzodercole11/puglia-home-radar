@@ -13,6 +13,7 @@ import {
 } from '../data/taxonomy';
 import {
   AlertType,
+  CrmStage,
   FeatureTag,
   FilterState,
   PropertyCategory,
@@ -22,6 +23,7 @@ import {
   PurchaseStrategy,
   SubZoneArea,
 } from '../types';
+import { CRM_STAGES } from '../utils/financeEngine';
 
 interface FilterSidebarProps {
   filters: FilterState;
@@ -119,6 +121,25 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             >
               <Star className="h-3.5 w-3.5" /> ({favoritesCount})
             </button>
+          </div>
+
+          {/* CRM Pipeline Quick Filter */}
+          <div className="flex items-center gap-2">
+            <select
+              value={filters.crmStage}
+              onChange={(e) => update('crmStage', e.target.value as CrmStage | 'all' | 'active_pipeline')}
+              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200 focus:border-amber-500 focus:outline-none"
+            >
+              <option value="all">Pipeline CRM: Tutti gli stati</option>
+              <option value="active_pipeline">🚀 Solo in Trattativa / Pipeline Attiva</option>
+              {(Object.keys(CRM_STAGES) as CrmStage[])
+                .filter((s) => s !== 'none')
+                .map((st) => (
+                  <option key={st} value={st}>
+                    {CRM_STAGES[st].icon} {CRM_STAGES[st].label}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
 
