@@ -29,6 +29,14 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+            <!-- Native OAuth / Auth Callback Deep Link: pugliaradar://auth/callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pugliaradar" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -19,7 +19,7 @@ if (
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register(`./sw.js?v=8`, { updateViaCache: 'none' })
+      .register(`./sw.js?v=9`, { updateViaCache: 'none' })
       .then((reg) => reg.update().catch(() => {}))
       .catch(() => {});
   });

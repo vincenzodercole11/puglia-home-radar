@@ -725,6 +725,9 @@ async function main() {
     await sendDigestReport(finalListings);
   }
 
+  // Dispatch personalized per-user alerts if Supabase Multi-User Cloud is configured
+  await dispatchPerUserSupabaseAlerts(priceDropAlerts);
+
   if (!DRY_RUN) {
     if (listingsChanged) {
       await fs.writeFile(LISTINGS_PATH, JSON.stringify(finalListings, null, 2) + '\n', 'utf8');
@@ -785,6 +788,87 @@ async function sendDigestReport(listings) {
       listingId: bestValue[0].id,
       url: `./?select=${encodeURIComponent(bestValue[0].id)}`,
     });
+  }
+}
+
+async function dispatchPerUserSupabaseAlerts(priceDropAlerts) {
+  const sbUrl = (process.env.SUPABASE_URL || '').trim();
+  const sbServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!sbUrl || !sbServiceKey || priceDropAlerts.length === 0 || DRY_RUN) return;
+
+  try {
+    const resp = await fetch(
+      `${sbUrl.replace(/\/$/, '')}/rest/v1/puglia_radar_profiles?select=user_id,display_name,role,app_state,telegram_chat_id,push_subscription`,
+      {
+        headers: {
+          apikey: sbServiceKey,
+          Authorization: `Bearer ${sbServiceKey}`,
+        },
+      }
+    );
+    if (!resp.ok) return;
+    const users = await resp.json();
+    if (!Array.isArray(users)) return;
+
+    for (const u of users) {
+      const rules = Array.isArray(u.app_state?.alertRules)
+        ? u.app_state.alertRules.filter((r) => r && r.active)
+        : [];
+      const userBotToken = u.app_state?.telegramCfg?.botToken || BOT_TOKEN;
+      const userChatId = u.telegram_chat_id || u.app_state?.telegramCfg?.chatId || '';
+
+      for (const { item, oldPrice } of priceDropAlerts) {
+        const eurSqm = Math.round(item.currentPrice / Math.max(item.sqm, 1));
+        const dropPct = Number((((oldPrice - item.currentPrice) / oldPrice) * 100).toFixed(1));
+        const matchesUserRule =
+          rules.length === 0 ||
+          rules.some((r) => {
+            if (r.macroArea && r.macroArea !== 'all' && r.macroArea !== item.macroArea) return false;
+            if (r.municipality && r.municipality !== item.municipality) return false;
+            if (r.maxPrice && item.currentPrice > r.maxPrice) return false;
+            if (r.maxEurSqm && eurSqm > r.maxEurSqm) return false;
+            if (r.minDropPct && dropPct < r.minDropPct) return false;
+            return true;
+          });
+
+        if (!matchesUserRule) continue;
+
+        if (userBotToken && userChatId) {
+          const url = item.providers?.[0]?.url || '#';
+          await fetch(`https://api.telegram.org/bot${userBotToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: userChatId,
+              parse_mode: 'HTML',
+              text: [
+                `👤 <b>Alert per ${escapeHtml(u.display_name || 'Utente')} (-${dropPct}%)</b>`,
+                `📍 <b>${escapeHtml(item.municipality)} (${item.province})</b>`,
+                `🏠 ${escapeHtml(item.title)}`,
+                `💶 <b>${formatEur(item.currentPrice)}</b> (era ${formatEur(oldPrice)})`,
+                `🔗 <a href="${url}">Apri annuncio</a>`,
+              ].join('\n'),
+            }),
+          }).catch(() => {});
+        }
+
+        if (webpush && u.push_subscription?.endpoint) {
+          await webpush
+            .sendNotification(
+              u.push_subscription,
+              JSON.stringify({
+                title: `📉 Alert ${u.display_name}: -${dropPct}% a ${item.municipality}`,
+                body: `${item.title} sceso a ${formatEur(item.currentPrice)}`,
+                listingId: item.id,
+                url: `./?select=${encodeURIComponent(item.id)}`,
+              })
+            )
+            .catch(() => {});
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[Supabase Multi-User Dispatch] Skipped:', err.message);
   }
 }
 
