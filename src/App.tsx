@@ -770,9 +770,11 @@ export function App() {
       {/* Top Navbar */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/95 px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-lg shadow-amber-500/20">
-            <Radar className="h-5 w-5" />
-          </div>
+          <img
+            src="./icons/icon-192.png"
+            alt="Puglia Radar"
+            className="h-9 w-9 rounded-xl border border-emerald-500/40 object-cover shadow-lg shadow-emerald-500/10"
+          />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
