@@ -1,5 +1,5 @@
-const CACHE_NAME = 'puglia-home-radar-v3';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png'];
+const CACHE_NAME = 'puglia-home-radar-v4';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
