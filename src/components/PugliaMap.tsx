@@ -291,14 +291,41 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         zIndexOffset: isSelected ? 1000 : item.dropFromInitialPct >= 10 ? 500 : 100,
       });
 
-      marker.on('click', () => {
+      const triggerSelect = () => {
         if (measureModeRef.current) {
           setMeasurePts((prev) =>
-            prev.length >= 2 ? [L.latLng(item.lat, item.lng)] : [...prev, L.latLng(item.lat, item.lng)]
+            prev.length >= 2
+              ? [L.latLng(item.lat, item.lng)]
+              : [...prev, L.latLng(item.lat, item.lng)]
           );
           return;
         }
         onSelectRef.current(item);
+      };
+
+      marker.on('click', triggerSelect);
+
+      // Direct touch/pointer tap handler so mobile finger taps with tiny jitter still open the listing reliably
+      marker.on('add', () => {
+        const el = marker.getElement();
+        if (!el) return;
+        let startX = 0;
+        let startY = 0;
+        el.addEventListener(
+          'pointerdown',
+          (ev: PointerEvent) => {
+            startX = ev.clientX;
+            startY = ev.clientY;
+          },
+          { passive: true }
+        );
+        el.addEventListener('pointerup', (ev: PointerEvent) => {
+          const moved = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (moved < 14) {
+            ev.stopPropagation();
+            triggerSelect();
+          }
+        });
       });
 
       marker.addTo(group);
