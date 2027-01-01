@@ -3,9 +3,11 @@ import { BellPlus, Filter, RotateCcw, Search, Star } from 'lucide-react';
 import {
   ALERT_TAXONOMY,
   FEATURE_TAGS,
+  MAP_PRESETS,
   PROPERTY_CATEGORIES,
   PROPERTY_CONDITIONS,
   PROVIDERS,
+  PUGLIA_PROVINCES,
   PURCHASE_STRATEGIES,
   SUB_ZONES,
 } from '../data/taxonomy';
@@ -16,6 +18,7 @@ import {
   PropertyCategory,
   PropertyCondition,
   ProviderId,
+  PugliaProvince,
   PurchaseStrategy,
   SubZoneArea,
 } from '../types';
@@ -146,11 +149,35 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </div>
         </div>
 
-        {/* Geographic Taxonomy: BAT & Salento */}
+        {/* Geographic Taxonomy: 7 Macrozone Puglia & 6 Province */}
         <div className="space-y-2.5">
           <label className="block font-semibold uppercase tracking-wider text-slate-400">
-            Geografia Puglia (Focus BAT & Salento)
+            Macrozone & Province Puglia
           </label>
+
+          {/* Quick Province Pills (FG, BT, BA, BR, TA, LE) */}
+          <div className="flex flex-wrap gap-1">
+            {PUGLIA_PROVINCES.map((prov) => {
+              const active = filters.provinces.includes(prov.id);
+              return (
+                <button
+                  key={prov.id}
+                  onClick={() =>
+                    update('provinces', toggleInArray(filters.provinces, prov.id as PugliaProvince))
+                  }
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                    active
+                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
+                      : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  }`}
+                  title={prov.name}
+                >
+                  {prov.id}
+                </button>
+              );
+            })}
+          </div>
+
           <select
             value={filters.macroArea}
             onChange={(e) =>
@@ -163,11 +190,11 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             }
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
           >
-            <option value="all">Tutte le Macro-Aree Puglia</option>
-            <option value="bat">🔵 Provincia BAT (Barletta-Andria-Trani)</option>
-            <option value="salento">🟡 Salento (Lecce, Adriatico & Ionio)</option>
-            <option value="brindisi_alto_salento">🟢 Alto Salento (Ostuni / Brindisi)</option>
-            <option value="bari_itria">🟣 Terra di Bari & Costa Sud</option>
+            {MAP_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
           </select>
 
           <select
@@ -176,7 +203,9 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
           >
             <option value="all">Tutte le Sub-Zone (Costa / Entroterra)</option>
-            {SUB_ZONES.map((sz) => (
+            {SUB_ZONES.filter(
+              (sz) => filters.macroArea === 'all' || sz.macro === filters.macroArea
+            ).map((sz) => (
               <option key={sz.id} value={sz.id}>
                 {sz.label}
               </option>

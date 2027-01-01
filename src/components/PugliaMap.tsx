@@ -130,33 +130,28 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     }).addTo(mapRef.current);
   }, [tileStyle]);
 
-  // Draw subtle BAT & Salento radar focus rings
+  // Draw all 7 Puglia Macrozone radar perimeters
   useEffect(() => {
     const group = focusRingsLayerRef.current;
     if (!group) return;
     group.clearLayers();
     if (!showFocusZones) return;
 
-    L.circle([41.26, 16.3], {
-      radius: 26000,
-      color: '#0284c7',
-      weight: 2,
-      dashArray: '6 6',
-      fillColor: '#0ea5e9',
-      fillOpacity: 0.06,
-      interactive: false,
-    }).addTo(group);
-
-    L.circle([40.14, 18.18], {
-      radius: 42000,
-      color: '#d97706',
-      weight: 2,
-      dashArray: '6 6',
-      fillColor: '#f59e0b',
-      fillOpacity: 0.06,
-      interactive: false,
-    }).addTo(group);
-  }, [showFocusZones]);
+    MAP_PRESETS.forEach((preset) => {
+      if (preset.id === 'all' || !preset.radiusMeters) return;
+      const isFocused = activeMacroArea === preset.id;
+      const circle = L.circle(preset.center, {
+        radius: preset.radiusMeters,
+        color: preset.colorHex,
+        weight: isFocused ? 2.5 : 1.5,
+        dashArray: isFocused ? undefined : '6 6',
+        fillColor: preset.colorHex,
+        fillOpacity: isFocused ? 0.1 : 0.04,
+        interactive: false,
+      });
+      circle.addTo(group);
+    });
+  }, [showFocusZones, activeMacroArea]);
 
   // Fly to preset when activeMacroArea changes
   useEffect(() => {
