@@ -106,6 +106,7 @@ export interface PropertyListing {
   description: string;
   isBackOnMarket?: boolean;
   isCustomWatchlist?: boolean;
+  imageUrl?: string;
   notes?: string;
 }
 
