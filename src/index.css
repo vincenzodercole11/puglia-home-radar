@@ -89,6 +89,18 @@
   font-family: inherit;
 }
 
+.map-tiles-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(94%) contrast(92%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .leaflet-control-zoom a {
   background-color: #0f172a !important;
   color: #e2e8f0 !important;
