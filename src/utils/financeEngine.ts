@@ -110,6 +110,11 @@ export function estimateTourismParams(listing: EnrichedListing): {
 
 export interface QuickFinancialSummary {
   monthlyMortgageEur: number;
+  zoneRentEurSqmMonth: number;
+  estimatedMonthlyLongTermRentEur: number;
+  longTermGrossYieldPct: number;
+  longTermNetYieldPct: number;
+  rentMinusMortgageMonthlyEur: number;
   estimatedGrossRentYear: number;
   estimatedNetYieldPct: number;
   suggestedOpeningOfferEur: number;
@@ -142,6 +147,22 @@ export function computeQuickFinancials(
   const estimatedNetYieldPct =
     totalCapital > 0 ? Number(((netRentYear / totalCapital) * 100).toFixed(1)) : 0;
 
+  // Long-term residential rental (4+4 / 3+2) based on zone €/mq/month benchmark
+  const zoneRentEurSqmMonth = listing.zoneRentEurSqmMonth || 8.0;
+  const estimatedMonthlyLongTermRentEur =
+    listing.estimatedMonthlyRentEur || Math.round(listing.sqm * zoneRentEurSqmMonth);
+  const annualGrossLongRent = estimatedMonthlyLongTermRentEur * 12;
+  const longTermGrossYieldPct =
+    listing.currentPrice > 0
+      ? Number(((annualGrossLongRent / listing.currentPrice) * 100).toFixed(1))
+      : 0;
+  // Net long-term after 21% cedolare secca & ~6% annual maintenance/vacancy allowance
+  const netAnnualLongRent = annualGrossLongRent * 0.73;
+  const longTermNetYieldPct =
+    totalCapital > 0 ? Number(((netAnnualLongRent / totalCapital) * 100).toFixed(1)) : 0;
+  const rentMinusMortgageMonthlyEur =
+    Math.round(netAnnualLongRent / 12) - monthlyMortgageEur;
+
   // Compute smart negotiation offer
   let discount = 7;
   if (listing.category === 'asta_opportunita') {
@@ -158,6 +179,11 @@ export function computeQuickFinancials(
 
   return {
     monthlyMortgageEur,
+    zoneRentEurSqmMonth,
+    estimatedMonthlyLongTermRentEur,
+    longTermGrossYieldPct,
+    longTermNetYieldPct,
+    rentMinusMortgageMonthlyEur,
     estimatedGrossRentYear,
     estimatedNetYieldPct,
     suggestedOpeningOfferEur,
@@ -177,6 +203,8 @@ export function calculateDetailedSimulation(params: {
   interestRatePct: number;
   nightlyRateEur: number;
   occupiedNights: number;
+  rentEurSqmMonth?: number;
+  longTermTaxPct?: number;
 }) {
   // Taxes: cadastral value typically ~45-55% of market value in Puglia
   const estimatedCadastralBase = params.purchasePrice * 0.48;
@@ -227,6 +255,22 @@ export function calculateDetailedSimulation(params: {
   const paybackYears =
     netAnnualRent > 0 ? Number((totalInvestment / netAnnualRent).toFixed(1)) : 99;
 
+  // Long-term residential rental (4+4 libero 21% or 3+2 canone concordato 10%)
+  const effectiveRentSqm = params.rentEurSqmMonth ?? 8.0;
+  const ltTaxRate = (params.longTermTaxPct ?? 21) / 100;
+  const longTermMonthlyGross = Math.round(params.sqm * effectiveRentSqm);
+  const longTermAnnualGross = longTermMonthlyGross * 12;
+  const longTermAnnualTax = Math.round(longTermAnnualGross * ltTaxRate);
+  const longTermAnnualMaint = Math.round(longTermAnnualGross * 0.05);
+  const longTermAnnualNet = Math.max(
+    0,
+    longTermAnnualGross - longTermAnnualTax - longTermAnnualMaint
+  );
+  const longTermMonthlyNet = Math.round(longTermAnnualNet / 12);
+  const longTermNetYieldPct =
+    totalInvestment > 0 ? Number(((longTermAnnualNet / totalInvestment) * 100).toFixed(2)) : 0;
+  const longTermMonthlyDeltaAfterMortgage = longTermMonthlyNet - monthlyMortgage;
+
   return {
     registrationTax,
     notaryFee,
@@ -247,5 +291,11 @@ export function calculateDetailedSimulation(params: {
     netYieldPct,
     cashOnCashPct,
     paybackYears,
+    longTermMonthlyGross,
+    longTermAnnualGross,
+    longTermMonthlyNet,
+    longTermAnnualNet,
+    longTermNetYieldPct,
+    longTermMonthlyDeltaAfterMortgage,
   };
 }

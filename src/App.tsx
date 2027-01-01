@@ -80,6 +80,7 @@ import {
   enrichListing,
   filterAndSortListings,
   formatEur,
+  formatRentSqm,
   inferCategoryFromText,
   inferMunicipalityFromText,
 } from './utils/alertEngine';
@@ -676,7 +677,7 @@ export function App() {
     const lines = items.map((it, idx) => {
       const fin = computeQuickFinancials(it);
       const url = it.providers[0]?.url || '#';
-      return `${idx + 1}. <b>${it.municipality} (${it.province})</b> — <a href="${url}">${it.title}</a>\n   💶 <b>${formatEur(it.currentPrice)}</b> (${formatEur(it.pricePerSqm)}/mq) · Mutuo ~${formatEur(fin.monthlyMortgageEur)}/m · ROI B&B <b>${fin.estimatedNetYieldPct}%</b> · Score <b>${it.dealScore}</b>`;
+      return `${idx + 1}. <b>${it.municipality} (${it.province})</b> — <a href="${url}">${it.title}</a>\n   💶 <b>${formatEur(it.currentPrice)}</b> (${formatEur(it.pricePerSqm)}/mq) · 🔑 Affitto zona <b>${formatRentSqm(it.zoneRentEurSqmMonth)}/m</b> (~${formatEur(it.estimatedMonthlyRentEur)}/m) · Mutuo ~${formatEur(fin.monthlyMortgageEur)}/m · ROI B&B <b>${fin.estimatedNetYieldPct}%</b> · Score <b>${it.dealScore}</b>`;
     });
     const res = await sendTelegramMessage(
       telegramCfg.botToken,
@@ -984,7 +985,7 @@ export function App() {
                 Puglia Radar
               </h1>
               <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                v1.0.10
+                v1.0.11
               </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
@@ -1428,6 +1429,7 @@ export function App() {
                 >
                   <option value="deal_score">Ordina: Deal Score</option>
                   <option value="yield_desc">Ordina: Maggior ROI B&B %</option>
+                  <option value="rent_yield_desc">Ordina: Miglior Resa Affitto 4+4 %</option>
                   <option value="drop_pct">Ordina: Maggior Ribasso %</option>
                   <option value="eur_sqm_asc">Ordina: Minor €/mq</option>
                   <option value="price_asc">Ordina: Prezzo Crescente</option>
@@ -1550,6 +1552,10 @@ export function App() {
                               <span className="font-semibold text-amber-300">
                                 ROI {quickFin.estimatedNetYieldPct}%
                               </span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-teal-300/90">
+                              🔑 Affitto zona <strong>{formatRentSqm(item.zoneRentEurSqmMonth)}/m</strong>{' '}
+                              (~{formatEur(item.estimatedMonthlyRentEur)}/mese · Resa {item.grossLongTermYieldPct}%)
                             </div>
                           </div>
 

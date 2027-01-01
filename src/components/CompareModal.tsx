@@ -2,7 +2,7 @@ import React from 'react';
 import { ExternalLink, Scale, Send, Trash2, Trophy, X } from 'lucide-react';
 import { PROPERTY_CONDITIONS, PROVIDERS } from '../data/taxonomy';
 import { EnrichedListing } from '../types';
-import { formatEur } from '../utils/alertEngine';
+import { formatEur, formatRentSqm } from '../utils/alertEngine';
 import { computeQuickFinancials } from '../utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from '../utils/openExternal';
 
@@ -34,6 +34,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   const minSea = Math.min(...items.map((x) => x.seaDistanceKm));
   const maxScore = Math.max(...items.map((x) => x.dealScore));
   const maxYield = Math.max(...financials.map((f) => f.estimatedNetYieldPct));
+  const maxLongYield = Math.max(...items.map((x) => x.grossLongTermYieldPct));
 
   return (
     <div className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
@@ -184,6 +185,23 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                 {items.map((it, idx) => (
                   <td key={it.id} className="p-2.5 text-slate-200">
                     <strong>{formatEur(financials[idx].monthlyMortgageEur)}</strong>/mese
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-slate-400">Affitto Medio Zona (€/mq)</td>
+                {items.map((it) => (
+                  <td
+                    key={it.id}
+                    className={`p-2.5 font-bold ${
+                      it.grossLongTermYieldPct === maxLongYield ? 'text-emerald-400' : 'text-teal-300'
+                    }`}
+                  >
+                    {formatRentSqm(it.zoneRentEurSqmMonth)}/mese
+                    <span className="block text-[10px] font-normal text-slate-400">
+                      ~{formatEur(it.estimatedMonthlyRentEur)}/mese · Resa 4+4: <strong>{it.grossLongTermYieldPct}%</strong>
+                    </span>
                   </td>
                 ))}
               </tr>
