@@ -452,27 +452,42 @@ create table if not exists public.puglia_radar_profiles (
   updated_at timestamptz not null default now()
 );
 
+create index if not exists idx_puglia_radar_profiles_team_code
+  on public.puglia_radar_profiles(team_code)
+  where team_code is not null and team_code <> '';
+
 alter table public.puglia_radar_profiles enable row level security;
+
+create or replace function public.get_my_radar_team_code()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select team_code from public.puglia_radar_profiles where user_id = auth.uid();
+$$;
 
 create policy "Read own or shared team profile"
   on public.puglia_radar_profiles for select
+  to authenticated
   using (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     or (
       team_code is not null
       and team_code <> ''
-      and team_code in (
-        select p.team_code from public.puglia_radar_profiles p where p.user_id = auth.uid()
-      )
+      and team_code = public.get_my_radar_team_code()
     )
   );
 
 create policy "Insert own profile"
   on public.puglia_radar_profiles for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 create policy "Update own profile"
   on public.puglia_radar_profiles for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 `;
