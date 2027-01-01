@@ -1,15 +1,7 @@
 name: Build Puglia Radar Native Android APK & Release
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "src/**"
-      - "index.html"
-      - "package.json"
-      - "capacitor.config.json"
-      - "android/**"
-      - ".github/workflows/build-android-apk.yml"
+  # Manual-only trigger: Puglia Radar runs primarily as a zero-friction auto-updating PWA
   workflow_dispatch:
 
 permissions:
