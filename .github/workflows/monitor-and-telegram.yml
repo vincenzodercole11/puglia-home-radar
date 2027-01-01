@@ -1,13 +1,13 @@
-name: Monitor Providers & Send Telegram Alerts/Reminders
+name: Hourly Puglia Listings Monitor · Web Push PWA & Telegram Alerts
 
 on:
   schedule:
-    # Runs every 4 hours (at minute 15)
-    - cron: "15 */4 * * *"
+    # Runs EVERY HOUR at minute 12 (24 updates/day across all 7 Puglia Macrozones)
+    - cron: "12 * * * *"
   workflow_dispatch:
     inputs:
       send_digest:
-        description: "Invia anche il Digest riepilogativo BAT & Salento su Telegram"
+        description: "Invia anche il Digest riepilogativo Puglia su Telegram e Web Push PWA"
         required: false
         default: "true"
         type: choice
@@ -29,21 +29,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: "npm"
 
-      - name: Run Multi-Provider Monitor & Telegram Reminder Engine
+      - name: Install dependencies (web-push)
+        run: npm ci || npm install
+
+      - name: Run Hourly Multi-Provider Monitor, Web Push & Telegram Engine
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          WEB_PUSH_SUBSCRIPTIONS: ${{ secrets.WEB_PUSH_SUBSCRIPTIONS }}
           SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
         run: node scripts/monitor-providers.mjs
 
-      - name: Commit updated price history & reminder states
+      - name: Commit updated price history & live hourly listings
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [[ -n "$(git status --porcelain public/data/)" ]]; then
             git add public/data/listings.json public/data/reminders.json
-            git commit -m "chore(radar): automated price history & telegram reminder update"
+            git commit -m "chore(radar): hourly Puglia listings & price history sync"
             git push
           else
             echo "No changes in public/data/ to commit."
