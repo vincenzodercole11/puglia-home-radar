@@ -237,3 +237,27 @@ export interface TelegramConfig {
   githubRepo?: string;
   githubPat?: string;
 }
+
+export type UserRole = 'admin' | 'standard' | 'partner' | 'viewer';
+
+export interface RadarUserProfile {
+  id: string;
+  displayName: string;
+  email?: string;
+  role: UserRole;
+  teamCode?: string;
+  pinCode?: string;
+  isCloud: boolean;
+  avatarColor: string;
+  createdAt: string;
+}
+
+export interface UserWorkspaceSnapshot {
+  favorites: string[];
+  userMetaMap: Record<string, ListingUserMeta>;
+  customListings: PropertyListing[];
+  reminders: TelegramReminder[];
+  alertRules: SavedAlertRule[];
+  telegramCfg: TelegramConfig;
+  updatedAt: string;
+}

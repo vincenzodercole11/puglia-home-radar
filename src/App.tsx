@@ -17,6 +17,7 @@ import {
   Smartphone,
   Star,
   TrendingDown,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { AddListingModal } from './components/AddListingModal';
@@ -25,6 +26,23 @@ import { FilterSidebar } from './components/FilterSidebar';
 import { ListingDetailDrawer } from './components/ListingDetailDrawer';
 import { MarketAnalyticsModal } from './components/MarketAnalyticsModal';
 import { BeforeInstallPromptEvent, MobileAppModal } from './components/MobileAppModal';
+import { UserAuthModal } from './components/UserAuthModal';
+import {
+  canUserEditWorkspace,
+  canUserManageSystem,
+  getSupabaseClient,
+  handleNativeOAuthCallbackPayload,
+  loadActiveProfileId,
+  loadProfilesRegistry,
+  loadWorkspaceForProfile,
+  pickAvatarColor,
+  pullCloudUserWorkspace,
+  pushCloudUserWorkspace,
+  ROLE_META,
+  saveActiveProfileId,
+  saveProfilesRegistry,
+  saveWorkspaceForProfile,
+} from './utils/userAuth';
 import {
   AppUpdater,
   fetchLatestReleaseInfo,
@@ -48,9 +66,11 @@ import {
   MacroAreaId,
   PropertyListing,
   ProviderId,
+  RadarUserProfile,
   SavedAlertRule,
   TelegramConfig,
   TelegramReminder,
+  UserRole,
 } from './types';
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
@@ -116,105 +136,38 @@ function safeExternalUrl(raw?: string): string {
 }
 
 export function App() {
+  const [profiles, setProfiles] = useState<RadarUserProfile[]>(() => loadProfilesRegistry());
+  const [activeProfileId, setActiveProfileId] = useState<string>(() =>
+    loadActiveProfileId(loadProfilesRegistry())
+  );
+  const initialWs = useMemo(() => loadWorkspaceForProfile(activeProfileId), []);
+
   const [baseListings, setBaseListings] = useState<PropertyListing[]>([]);
-  const [customListings, setCustomListings] = useState<PropertyListing[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.customListings) || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [favorites, setFavorites] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || '[]'));
-    } catch {
-      return new Set();
-    }
-  });
-  const [userMetaMap, setUserMetaMap] = useState<Record<string, ListingUserMeta>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.userMeta) || '{}');
-    } catch {
-      return {};
-    }
-  });
+  const [customListings, setCustomListings] = useState<PropertyListing[]>(
+    () => initialWs.customListings
+  );
+  const [favorites, setFavorites] = useState<Set<string>>(
+    () => new Set(initialWs.favorites)
+  );
+  const [userMetaMap, setUserMetaMap] = useState<Record<string, ListingUserMeta>>(
+    () => initialWs.userMetaMap
+  );
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
-  const [reminders, setReminders] = useState<TelegramReminder[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.reminders);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [alertRules, setAlertRules] = useState<SavedAlertRule[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.alertRules);
-      return saved
-        ? JSON.parse(saved)
-        : [
-            {
-              id: 'rule-bat-1',
-              name: 'BAT & Murgia · Ribassi o < 2.100 €/mq',
-              macroArea: 'bat',
-              municipality: '',
-              maxPrice: 260000,
-              maxEurSqm: 2100,
-              categories: [],
-              notifyTelegram: true,
-              active: true,
-            },
-            {
-              id: 'rule-salento-2',
-              name: 'Salento Ionico & Leuca · Occasioni entro 230k',
-              macroArea: 'salento_ionico_leuca',
-              municipality: '',
-              maxPrice: 230000,
-              minDropPct: 8,
-              categories: [],
-              notifyTelegram: true,
-              active: true,
-            },
-            {
-              id: 'rule-itria-3',
-              name: 'Valle d’Itria & Gargano · Trulli/Ville sotto media €/mq',
-              macroArea: 'valle_ditria_brindisi',
-              municipality: '',
-              maxPrice: 290000,
-              categories: [],
-              notifyTelegram: true,
-              active: true,
-            },
-          ];
-    } catch {
-      return [];
-    }
-  });
-  const [telegramCfg, setTelegramCfg] = useState<TelegramConfig>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.telegramCfg);
-      return saved
-        ? JSON.parse(saved)
-        : {
-            botToken: '',
-            chatId: '',
-            autoNotifyDrops: true,
-            digestFrequency: 'daily',
-            githubOwner: 'vincenzodercole11',
-            githubRepo: 'puglia-home-radar',
-            githubPat: '',
-          };
-    } catch {
-      return {
-        botToken: '',
-        chatId: '',
-        autoNotifyDrops: true,
-        digestFrequency: 'daily',
-      };
-    }
-  });
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
+  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<string | null>(null);
+  const [reminders, setReminders] = useState<TelegramReminder[]>(() => initialWs.reminders);
+  const [alertRules, setAlertRules] = useState<SavedAlertRule[]>(() => initialWs.alertRules);
+  const [telegramCfg, setTelegramCfg] = useState<TelegramConfig>(() => initialWs.telegramCfg);
+
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === activeProfileId) || profiles[0],
+    [profiles, activeProfileId]
+  );
 
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [mapFitTrigger, setMapFitTrigger] = useState<number>(0);
@@ -501,30 +454,168 @@ export function App() {
     notifyToast(`Immobile a ${city} importato dal Bookmarklet!`);
   }, []);
 
-  // Persist user state
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.customListings, JSON.stringify(customListings));
-  }, [customListings]);
+  const requireEditPermission = (actionLabel = 'modificare i dati'): boolean => {
+    if (!canUserEditWorkspace(activeProfile.role)) {
+      notifyToast(
+        `🔒 Profilo "${activeProfile.displayName}" in sola lettura (Ospite): cambia profilo per ${actionLabel}.`
+      );
+      return false;
+    }
+    return true;
+  };
+
+  // Switch active user profile and load its isolated workspace
+  const handleSwitchProfile = (nextProfileId: string) => {
+    saveWorkspaceForProfile(activeProfile.id, {
+      favorites: [...favorites],
+      userMetaMap,
+      customListings,
+      reminders,
+      alertRules,
+      telegramCfg,
+      updatedAt: new Date().toISOString(),
+    });
+    const nextWs = loadWorkspaceForProfile(nextProfileId);
+    setActiveProfileId(nextProfileId);
+    saveActiveProfileId(nextProfileId);
+    setFavorites(new Set(nextWs.favorites));
+    setUserMetaMap(nextWs.userMetaMap);
+    setCustomListings(nextWs.customListings);
+    setReminders(nextWs.reminders);
+    setAlertRules(nextWs.alertRules);
+    setTelegramCfg(nextWs.telegramCfg);
+    setSelectedId(null);
+    setCompareIds([]);
+    const found = profiles.find((p) => p.id === nextProfileId);
+    if (found) {
+      notifyToast(
+        `${ROLE_META[found.role].icon} Utente attivo: ${found.displayName} (${ROLE_META[found.role].label})`
+      );
+    }
+  };
+
+  // Sync authenticated Supabase Cloud user session + Android Deep Link OAuth callback
+  const syncFromSupabaseSession = async () => {
+    const sb = getSupabaseClient();
+    if (!sb) {
+      setCloudUserId(null);
+      setCloudUserEmail(null);
+      return;
+    }
+    const { data } = await sb.auth.getSession();
+    const user = data.session?.user;
+    if (!user) {
+      setCloudUserId(null);
+      setCloudUserEmail(null);
+      return;
+    }
+
+    setCloudUserId(user.id);
+    setCloudUserEmail(user.email || 'Utente Cloud');
+    const cloudProfileId = `sb_${user.id}`;
+    setIsSyncingCloud(true);
+    try {
+      const remote = await pullCloudUserWorkspace(user.id);
+      const metaName =
+        remote?.profileMeta?.displayName ||
+        (user.user_metadata?.display_name as string | undefined) ||
+        user.email?.split('@')[0] ||
+        'Utente Cloud';
+      const metaRole =
+        remote?.profileMeta?.role ||
+        ((user.user_metadata?.role as UserRole | undefined) ?? 'standard');
+
+      const cloudProfile: RadarUserProfile = {
+        id: cloudProfileId,
+        displayName: metaName,
+        email: user.email,
+        role: metaRole,
+        teamCode: remote?.profileMeta?.teamCode,
+        isCloud: true,
+        avatarColor: pickAvatarColor(1),
+        createdAt: new Date().toISOString(),
+      };
+
+      setProfiles((prev) => {
+        const next = [...prev.filter((p) => p.id !== cloudProfileId), cloudProfile];
+        saveProfilesRegistry(next);
+        return next;
+      });
+
+      const localWs = loadWorkspaceForProfile(cloudProfileId);
+      const targetWs = remote?.workspace || localWs;
+      saveWorkspaceForProfile(cloudProfileId, targetWs);
+      setActiveProfileId(cloudProfileId);
+      saveActiveProfileId(cloudProfileId);
+      setFavorites(new Set(targetWs.favorites));
+      setUserMetaMap(targetWs.userMetaMap);
+      setCustomListings(targetWs.customListings);
+      setReminders(targetWs.reminders);
+      setAlertRules(targetWs.alertRules);
+      setTelegramCfg(targetWs.telegramCfg);
+      setLastCloudSyncAt(
+        new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+      );
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify([...favorites]));
-  }, [favorites]);
+    syncFromSupabaseSession();
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.userMeta, JSON.stringify(userMetaMap));
-  }, [userMetaMap]);
+    const onNativeOAuth = async (ev: Event) => {
+      const detail = (ev as CustomEvent<string>).detail || '';
+      const ok = await handleNativeOAuthCallbackPayload(detail);
+      if (ok) {
+        notifyToast('☁️ Login Google completato nell’app!');
+        await syncFromSupabaseSession();
+      }
+    };
+    window.addEventListener('phr-native-oauth', onNativeOAuth);
+    return () => window.removeEventListener('phr-native-oauth', onNativeOAuth);
+  }, []);
 
+  // Persist active profile workspace locally + debounced Cloud RLS upsert when authenticated
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
-  }, [reminders]);
+    const snapshot = {
+      favorites: [...favorites],
+      userMetaMap,
+      customListings,
+      reminders,
+      alertRules,
+      telegramCfg,
+      updatedAt: new Date().toISOString(),
+    };
+    saveWorkspaceForProfile(activeProfile.id, snapshot);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.alertRules, JSON.stringify(alertRules));
-  }, [alertRules]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.telegramCfg, JSON.stringify(telegramCfg));
-  }, [telegramCfg]);
+    if (!cloudUserId || activeProfile.id !== `sb_${cloudUserId}`) return;
+    const timer = setTimeout(() => {
+      pushCloudUserWorkspace(cloudUserId, cloudUserEmail || undefined, activeProfile, snapshot).then(
+        (res) => {
+          if (res.ok) {
+            setLastCloudSyncAt(
+              new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+            );
+          }
+        }
+      );
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [
+    activeProfile.id,
+    activeProfile.role,
+    activeProfile.displayName,
+    activeProfile.teamCode,
+    cloudUserId,
+    cloudUserEmail,
+    favorites,
+    userMetaMap,
+    customListings,
+    reminders,
+    alertRules,
+    telegramCfg,
+  ]);
 
   // Merge base + custom listings (custom overrides by id if edited)
   const allRawListings = useMemo(() => {
@@ -550,6 +641,7 @@ export function App() {
   );
 
   const handleUpdateUserMeta = (id: string, patch: Partial<ListingUserMeta>) => {
+    if (!requireEditPermission('aggiornare note o pipeline CRM')) return;
     setUserMetaMap((prev) => {
       const curr = prev[id] || {
         stage: 'none',
@@ -694,6 +786,7 @@ export function App() {
   }, [filteredListings]);
 
   const toggleFavorite = (id: string) => {
+    if (!requireEditPermission('salvare i preferiti')) return;
     setFavorites((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -703,6 +796,7 @@ export function App() {
   };
 
   const handleRecordPriceUpdate = async (listingId: string, newPrice: number, note: string) => {
+    if (!requireEditPermission('registrare variazioni di prezzo')) return;
     const target = allRawListings.find((l) => l.id === listingId);
     if (!target) return;
     const today = new Date().toISOString().slice(0, 10);
@@ -750,6 +844,7 @@ export function App() {
     price: number,
     agencyName: string
   ) => {
+    if (!requireEditPermission('collegare portali')) return;
     const target = allRawListings.find((l) => l.id === listingId);
     if (!target) return;
     const updated: PropertyListing = {
@@ -766,6 +861,7 @@ export function App() {
   };
 
   const handleSaveFilterAsRule = () => {
+    if (!requireEditPermission('salvare regole di alert')) return;
     const presetMeta = MAP_PRESETS.find((p) => p.id === filters.macroArea);
     const areaLabel = presetMeta ? presetMeta.shortLabel : 'Puglia';
     const parts = [areaLabel];
@@ -843,6 +939,10 @@ export function App() {
   };
 
   const handleSyncToGitHub = async () => {
+    if (!canUserManageSystem(activeProfile.role)) {
+      notifyToast('🔒 Solo un profilo Admin può sincronizzare file sul repository GitHub.');
+      return;
+    }
     const r1 = await syncFileToGitHubRepo(
       telegramCfg,
       'public/data/reminders.json',
@@ -884,7 +984,7 @@ export function App() {
                 Puglia Radar
               </h1>
               <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                v1.0.7
+                v1.0.8
               </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
@@ -980,6 +1080,18 @@ export function App() {
               </button>
             </div>
           </div>
+
+          <button
+            onClick={() => setShowAuthModal(true)}
+            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition hover:brightness-110 ${
+              ROLE_META[activeProfile.role].badgeClass
+            }`}
+            title="Account, Login Multi-Dispositivo & Differenziazione Profili/Ruoli"
+          >
+            <UserCheck className="h-4 w-4" />
+            <span className="max-w-[92px] truncate">{activeProfile.displayName}</span>
+            {cloudUserEmail && <span className="text-[10px] text-emerald-300">☁️</span>}
+          </button>
 
           <button
             onClick={() => setShowAnalyticsModal(true)}
@@ -1532,15 +1644,92 @@ export function App() {
         existingListings={allRawListings}
         onClose={() => setShowAddModal(false)}
         onAddListing={(item) => {
+          if (!requireEditPermission('aggiungere immobili')) return;
           setCustomListings((prev) => [item, ...prev]);
           setSelectedId(item.id);
           notifyToast(`Aggiunto in mappa: ${item.title}`);
         }}
         onAttachProviderToExisting={handleAttachProvider}
         onImportJson={(imported) => {
+          if (!requireEditPermission('importare immobili')) return;
           setCustomListings(imported);
           notifyToast(`Importati ${imported.length} immobili nel Radar!`);
         }}
+      />
+
+      <UserAuthModal
+        isOpen={showAuthModal}
+        profiles={profiles}
+        activeProfile={activeProfile}
+        cloudUserEmail={cloudUserEmail}
+        isSyncingCloud={isSyncingCloud}
+        lastCloudSyncAt={lastCloudSyncAt}
+        onClose={() => setShowAuthModal(false)}
+        onSwitchProfile={handleSwitchProfile}
+        onCreateLocalProfile={(created) => {
+          const next = [...profiles, created];
+          setProfiles(next);
+          saveProfilesRegistry(next);
+          handleSwitchProfile(created.id);
+        }}
+        onUpdateProfileRole={(profId, nextRole, nextTeam) => {
+          const next = profiles.map((p) =>
+            p.id === profId ? { ...p, role: nextRole, teamCode: nextTeam } : p
+          );
+          setProfiles(next);
+          saveProfilesRegistry(next);
+          notifyToast(`Ruolo aggiornato a ${ROLE_META[nextRole].label}`);
+        }}
+        onDeleteLocalProfile={(profId) => {
+          if (profId === 'default') return;
+          const next = profiles.filter((p) => p.id !== profId);
+          setProfiles(next);
+          saveProfilesRegistry(next);
+          if (activeProfile.id === profId) {
+            handleSwitchProfile('default');
+          }
+          notifyToast('Profilo locale rimosso.');
+        }}
+        onCloudSessionChanged={syncFromSupabaseSession}
+        onForceCloudSync={async () => {
+          if (!cloudUserId) return;
+          setIsSyncingCloud(true);
+          try {
+            const res = await pushCloudUserWorkspace(
+              cloudUserId,
+              cloudUserEmail || undefined,
+              activeProfile,
+              {
+                favorites: [...favorites],
+                userMetaMap,
+                customListings,
+                reminders,
+                alertRules,
+                telegramCfg,
+                updatedAt: new Date().toISOString(),
+              }
+            );
+            if (res.ok) {
+              setLastCloudSyncAt(
+                new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+              );
+              notifyToast('☁️ Dati utente sincronizzati col Cloud!');
+            } else {
+              notifyToast(`Errore sync Cloud: ${res.error}`);
+            }
+          } finally {
+            setIsSyncingCloud(false);
+          }
+        }}
+        onCloudLogout={async () => {
+          const sb = getSupabaseClient();
+          await sb?.auth.signOut();
+          setCloudUserId(null);
+          setCloudUserEmail(null);
+          handleSwitchProfile('default');
+          notifyToast('Disconnesso dal Cloud: tornato al profilo locale.');
+        }}
+        onNotify={notifyToast}
       />
       <CompareModal
         isOpen={showCompareModal}
