@@ -552,7 +552,12 @@ const PRIVATE_SELLER = /^privato\b|\bda privato\b|\bno agenzi|\bsenza agenzi/i;
  */
 export function matchesRule(item, rule, event) {
   if (!rule || !rule.active) return false;
-  if (rule.macroArea && rule.macroArea !== 'all' && rule.macroArea !== item.macroArea) return false;
+  const zones = rule.macroAreas?.length
+    ? rule.macroAreas
+    : rule.macroArea && rule.macroArea !== 'all'
+      ? [rule.macroArea]
+      : [];
+  if (zones.length > 0 && !zones.includes(item.macroArea)) return false;
   if (rule.municipality && rule.municipality !== item.municipality) return false;
   if (rule.categories?.length && !rule.categories.includes(item.category)) return false;
   if (rule.sellerFilter === 'no_agency' || rule.sellerFilter === 'agency') {

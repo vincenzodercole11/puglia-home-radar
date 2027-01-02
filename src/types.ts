@@ -192,6 +192,8 @@ export interface SavedAlertRule {
   id: string;
   name: string;
   macroArea: MacroAreaId | 'all';
+  /** Più zone nella stessa regola; se presente prevale su macroArea */
+  macroAreas?: MacroAreaId[];
   municipality: string;
   sellerFilter?: SellerFilter;
   maxPrice?: number;
@@ -223,7 +225,8 @@ export interface ListingUserMeta {
 export interface FilterState {
   search: string;
   sellerFilter: SellerFilter;
-  macroArea: MacroAreaId | 'all';
+  /** Vuoto = tutta la Puglia */
+  macroAreas: MacroAreaId[];
   provinces: PugliaProvince[];
   subZone: SubZoneArea | 'all';
   municipality: string;

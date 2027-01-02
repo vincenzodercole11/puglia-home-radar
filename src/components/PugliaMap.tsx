@@ -10,7 +10,7 @@ interface PugliaMapProps {
   fitTrigger: number;
   isVisible?: boolean;
   selectedId: string | null;
-  activeMacroArea: MacroAreaId | 'all';
+  activeMacroAreas: MacroAreaId[];
   onSelectListing: (listing: EnrichedListing) => void;
   onSelectMacroPreset: (area: MacroAreaId | 'all') => void;
   onResetFilters: () => void;
@@ -109,7 +109,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   fitTrigger,
   isVisible = true,
   selectedId,
-  activeMacroArea,
+  activeMacroAreas,
   onSelectListing,
   onSelectMacroPreset,
   onResetFilters,
@@ -138,7 +138,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   measureModeRef.current = measureMode;
 
   // Safely apply bounds or center ONLY when map container has real > 0 pixel dimensions, stopping any active animation first!
-  const safelyFrameListings = (targetListings: EnrichedListing[], macro: MacroAreaId | 'all') => {
+  const safelyFrameListings = (targetListings: EnrichedListing[], zones: MacroAreaId[]) => {
     const map = mapRef.current;
     const el = containerRef.current;
     if (!map || !el || el.clientWidth < 20 || el.clientHeight < 20) return;
@@ -150,7 +150,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       const valid = targetListings.filter((l) => isValidCoord(l.lat, l.lng));
 
       if (valid.length === 0) {
-        const preset = MAP_PRESETS.find((p) => p.id === macro) || MAP_PRESETS[0];
+        const preset = (zones.length === 1 && MAP_PRESETS.find((p) => p.id === zones[0])) || MAP_PRESETS[0];
         map.setView(preset.center, preset.zoom, { animate: false });
         return;
       }
@@ -160,7 +160,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         return;
       }
 
-      if (macro === 'all' && valid.length === totalUnfilteredCount) {
+      if (zones.length === 0 && valid.length === totalUnfilteredCount) {
         map.setView([40.95, 16.95], 8, { animate: false });
         return;
       }
@@ -288,7 +288,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
 
     MAP_PRESETS.forEach((preset) => {
       if (preset.id === 'all' || !preset.radiusMeters) return;
-      const isFocused = activeMacroArea === preset.id;
+      const isFocused = activeMacroAreas.includes(preset.id);
       L.circle(preset.center, {
         radius: preset.radiusMeters,
         color: preset.colorHex,
@@ -299,10 +299,10 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         interactive: false,
       }).addTo(group);
     });
-  }, [showFocusZones, activeMacroArea]);
+  }, [showFocusZones, activeMacroAreas]);
 
   // SINGLE UNIFIED VIEWPORT EFFECT (eliminates flyTo vs fitBounds collision!)
-  const filterSignature = `${activeMacroArea}|${fitTrigger}|${listings.map((l) => l.id).join(',')}`;
+  const filterSignature = `${activeMacroAreas.join('+')}|${fitTrigger}|${listings.map((l) => l.id).join(',')}`;
   const isFirstRenderRef = useRef(true);
   useEffect(() => {
     if (isFirstRenderRef.current) {
@@ -311,7 +311,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     }
     if (!isVisible) return;
     const timer = setTimeout(() => {
-      safelyFrameListings(listings, activeMacroArea);
+      safelyFrameListings(listings, activeMacroAreas);
     }, 50);
     return () => clearTimeout(timer);
   }, [filterSignature, isVisible]);
@@ -451,10 +451,12 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-[500] flex flex-col gap-1.5">
         <div className="no-scrollbar pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/90 p-1 shadow-xl backdrop-blur-md">
           {MAP_PRESETS.map((preset) => {
-            const active = activeMacroArea === preset.id;
+            const active =
+              preset.id === 'all' ? activeMacroAreas.length === 0 : activeMacroAreas.includes(preset.id);
             return (
               <button
                 key={preset.id}
+                aria-pressed={active}
                 onClick={() => onSelectMacroPreset(preset.id)}
                 className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   active
@@ -521,7 +523,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
             </button>
 
             <button
-              onClick={() => safelyFrameListings(listings, activeMacroArea)}
+              onClick={() => safelyFrameListings(listings, activeMacroAreas)}
               className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
               title="Inquadra tutti i risultati filtrati"
             >
