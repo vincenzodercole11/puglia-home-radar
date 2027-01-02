@@ -329,7 +329,7 @@ export function filterAndSortListings(
     if (filters.onlyWithAlerts && item.alerts.length === 0) return false;
     if (filters.sellerFilter === 'no_agency' && item.sellerType !== 'private') return false;
     if (filters.sellerFilter === 'agency' && item.sellerType !== 'agency') return false;
-    if (filters.macroArea !== 'all' && item.macroArea !== filters.macroArea) return false;
+    if (filters.macroAreas.length > 0 && !filters.macroAreas.includes(item.macroArea)) return false;
     if (filters.provinces.length > 0 && !filters.provinces.includes(item.province)) return false;
     if (filters.subZone !== 'all' && item.subZone !== filters.subZone) return false;
     if (filters.municipality && item.municipality !== filters.municipality) return false;

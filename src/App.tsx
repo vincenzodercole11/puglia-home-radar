@@ -77,6 +77,7 @@ import {
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
 import { isActiveListing, mergeListings } from './utils/listingMerge';
+import { toggleZone, zonesLabel } from './utils/zones';
 import { normalizePrefs, wantsDrop } from './utils/notificationPrefs';
 import { sendLocalPwaNotification } from './utils/pwaPush';
 import { advanceReminder } from './utils/reminders';
@@ -102,7 +103,7 @@ import {
 const INITIAL_FILTERS: FilterState = {
   search: '',
   sellerFilter: 'all',
-  macroArea: 'all',
+  macroAreas: [],
   provinces: [],
   subZone: 'all',
   municipality: '',
@@ -732,7 +733,7 @@ export function App() {
     let n = 0;
     if (filters.search.trim()) n++;
     if (filters.sellerFilter !== 'all') n++;
-    if (filters.macroArea !== 'all') n++;
+    n += filters.macroAreas.length;
     if (filters.provinces.length > 0) n += filters.provinces.length;
     if (filters.subZone !== 'all') n++;
     if (filters.municipality) n++;
@@ -752,11 +753,11 @@ export function App() {
 
   const municipalities = useMemo(() => {
     const pool =
-      filters.macroArea === 'all'
+      filters.macroAreas.length === 0
         ? enrichedListings
-        : enrichedListings.filter((l) => l.macroArea === filters.macroArea);
+        : enrichedListings.filter((l) => filters.macroAreas.includes(l.macroArea));
     return Array.from(new Set(pool.map((l) => l.municipality))).sort();
-  }, [enrichedListings, filters.macroArea]);
+  }, [enrichedListings, filters.macroAreas]);
 
   // Live browser/PWA checker for due Reminders (fires BOTH PWA System Notification AND Telegram if configured!)
   useEffect(() => {
@@ -907,8 +908,7 @@ export function App() {
 
   const handleSaveFilterAsRule = () => {
     if (!requireEditPermission('salvare regole di alert')) return;
-    const presetMeta = MAP_PRESETS.find((p) => p.id === filters.macroArea);
-    const areaLabel = presetMeta ? presetMeta.shortLabel : 'Puglia';
+    const areaLabel = zonesLabel(filters.macroAreas);
     const parts = [areaLabel];
     if (filters.sellerFilter === 'no_agency') parts.push('Solo Privati (0% Agenzia)');
     if (filters.sellerFilter === 'agency') parts.push('Solo Agenzie');
@@ -919,7 +919,8 @@ export function App() {
     const newRule: SavedAlertRule = {
       id: `rule-${Date.now()}`,
       name: parts.join(' · '),
-      macroArea: filters.macroArea,
+      macroArea: filters.macroAreas.length === 1 ? filters.macroAreas[0] : 'all',
+      macroAreas: filters.macroAreas,
       municipality: filters.municipality,
       sellerFilter: filters.sellerFilter,
       maxPrice: filters.maxPrice === '' ? undefined : filters.maxPrice,
@@ -1397,13 +1398,13 @@ export function App() {
             fitTrigger={mapFitTrigger}
             isVisible={mobileView !== 'list'}
             selectedId={selectedId}
-            activeMacroArea={filters.macroArea}
+            activeMacroAreas={filters.macroAreas}
             onSelectListing={(item) => setSelectedId(item.id)}
             onSelectMacroPreset={(area: MacroAreaId | 'all') => {
               setSelectedId(null);
               setFilters({
                 ...filters,
-                macroArea: area,
+                macroAreas: area === 'all' ? [] : toggleZone(filters.macroAreas, area),
                 provinces: [],
                 subZone: 'all',
                 municipality: '',

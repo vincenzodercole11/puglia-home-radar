@@ -19,6 +19,7 @@ import {
   TelegramConfig,
   TelegramReminder,
 } from '../types';
+import { zonesLabel } from '../utils/zones';
 import { formatEur } from '../utils/alertEngine';
 import { detectTelegramChatId, sendTelegramMessage } from '../utils/telegram';
 
@@ -468,7 +469,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                     <div>
                       <div className="font-bold text-white">{rule.name}</div>
                       <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-400">
-                        <span>Area: <strong className="text-slate-200">{rule.macroArea.toUpperCase()}</strong></span>
+                        <span>Area: <strong className="text-slate-200">{zonesLabel(rule.macroAreas ?? (rule.macroArea === 'all' ? [] : [rule.macroArea]))}</strong></span>
                         {rule.municipality && <span>Comune: <strong className="text-slate-200">{rule.municipality}</strong></span>}
                         {rule.maxPrice && <span>Max: <strong className="text-slate-200">{formatEur(rule.maxPrice)}</strong></span>}
                         {rule.maxEurSqm && <span>Max €/mq: <strong className="text-slate-200">{formatEur(rule.maxEurSqm)}/mq</strong></span>}

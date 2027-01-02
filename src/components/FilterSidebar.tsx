@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
-import { BellPlus, Filter, List, Map as MapIcon, RotateCcw, Search, Star, X } from 'lucide-react';
+import { BellPlus, ChevronDown, Filter, List, Map as MapIcon, RotateCcw, Search, Star, X } from 'lucide-react';
 import {
   ALERT_TAXONOMY,
   FEATURE_TAGS,
-  MAP_PRESETS,
   PROPERTY_CATEGORIES,
   PROPERTY_CONDITIONS,
   PROVIDERS,
@@ -17,6 +16,7 @@ import {
   EnrichedListing,
   FeatureTag,
   FilterState,
+  MacroAreaId,
   PropertyCategory,
   PropertyCondition,
   ProviderId,
@@ -26,6 +26,7 @@ import {
   SubZoneArea,
 } from '../types';
 import { CRM_STAGES } from '../utils/financeEngine';
+import { toggleZone, ZONES, zonesLabel } from '../utils/zones';
 
 interface FilterSidebarProps {
   filters: FilterState;
@@ -60,6 +61,9 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onReset,
   onSaveAsAlertRule,
 }) => {
+  const changeZones = (macroAreas: MacroAreaId[]) =>
+    onChange({ ...filters, macroAreas, provinces: [], subZone: 'all', municipality: '' });
+
   const update = <K extends keyof FilterState>(key: K, val: FilterState[K]) => {
     onChange({ ...filters, [key]: val });
   };
@@ -310,25 +314,37 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             })}
           </div>
 
-          <select
-            value={filters.macroArea}
-            onChange={(e) =>
-              onChange({
-                ...filters,
-                macroArea: e.target.value as FilterState['macroArea'],
-                provinces: [],
-                subZone: 'all',
-                municipality: '',
-              })
-            }
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
-          >
-            {MAP_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
+          <details className="group rounded-xl border border-slate-700 bg-slate-950">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-slate-200 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 truncate">{zonesLabel(filters.macroAreas)}</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-slate-800 p-1.5">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-slate-200 hover:bg-slate-900">
+                <input
+                  type="checkbox"
+                  checked={filters.macroAreas.length === 0}
+                  onChange={() => changeZones([])}
+                  className="h-4 w-4 shrink-0 accent-amber-500"
+                />
+                Tutta la Puglia
+              </label>
+              {ZONES.map((zone) => (
+                <label
+                  key={zone.id}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-slate-200 hover:bg-slate-900"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.macroAreas.includes(zone.id)}
+                    onChange={() => changeZones(toggleZone(filters.macroAreas, zone.id))}
+                    className="h-4 w-4 shrink-0 accent-amber-500"
+                  />
+                  {zone.label}
+                </label>
+              ))}
+            </div>
+          </details>
 
           <select
             value={filters.subZone}
@@ -344,7 +360,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           >
             <option value="all">Tutte le Sub-Zone (Costa / Entroterra)</option>
             {SUB_ZONES.filter(
-              (sz) => filters.macroArea === 'all' || sz.macro === filters.macroArea
+              (sz) => filters.macroAreas.length === 0 || filters.macroAreas.includes(sz.macro as MacroAreaId)
             ).map((sz) => (
               <option key={sz.id} value={sz.id}>
                 {sz.label}

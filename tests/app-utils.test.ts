@@ -5,6 +5,7 @@ import { enrichListing, filterAndSortListings } from '../src/utils/alertEngine';
 import { mergeListings } from '../src/utils/listingMerge';
 import { advanceReminder } from '../src/utils/reminders';
 import { mergeIntoRemoteListings, redactReminder } from '../src/utils/telegram';
+import { toggleZone, ZONES } from '../src/utils/zones';
 import { mergeLocalSecrets, stripCloudSecrets } from '../src/utils/workspaceSecrets';
 
 const live = (price: number, extra: Partial<PropertyListing> = {}): PropertyListing => ({
@@ -48,7 +49,7 @@ test('il prezzo registrato a mano vale finché il portale non cambia prezzo', ()
 test('gli annunci non più online si vedono solo se seguiti o richiesti', () => {
   const gone = enrichListing(live(100000, { status: 'removed' }));
   const base = {
-    search: '', sellerFilter: 'all', macroArea: 'all', provinces: [], subZone: 'all', municipality: '', providers: [],
+    search: '', sellerFilter: 'all', macroAreas: [], provinces: [], subZone: 'all', municipality: '', providers: [],
     categories: [], conditions: [], strategies: [], features: [], alertFilters: [], crmStage: 'all', hideDiscarded: true,
     showUnlisted: false, minPrice: '', maxPrice: '', maxEurSqm: '', minSqm: '', minRooms: '', maxSeaDistanceKm: '',
     onlyWithAlerts: false, onlyFavorites: false, sortBy: 'deal_score',
@@ -78,4 +79,12 @@ test('un promemoria settimanale resta attivo dopo l’invio', () => {
   const next = advanceReminder(rem, new Date('2027-01-04T08:01:00Z'));
   assert.equal(next.sent, false);
   assert.equal(next.dueAt, '2027-01-11T08:00:00.000Z');
+});
+
+test('zone: scelta multipla, e tutte selezionate equivale a nessun filtro', () => {
+  assert.deepEqual(toggleZone(['salento_ionico_leuca'], 'bat'), ['bat', 'salento_ionico_leuca']);
+  assert.deepEqual(toggleZone(['bat'], 'bat'), []);
+  const all = ZONES.map((z) => z.id);
+  assert.equal(all.length, 7);
+  assert.deepEqual(toggleZone(all.slice(0, 6), all[6]), []);
 });

@@ -162,3 +162,11 @@ test('preferenze push: ogni tipo si spegne da solo e l’interruttore generale s
   const zone = core.pushFilter({ rules: [{ active: true, macroArea: 'terra_di_bari' }] });
   assert.equal(zone.newListing(item), false);
 });
+
+test('una regola può coprire più zone', () => {
+  const [item] = seed([{ id: 1, price: 100000 }]);
+  const rule = (macroAreas: string[]) => ({ active: true, macroArea: 'all', macroAreas });
+  assert.equal(core.matchesRule(item, rule(['terra_di_bari', 'bat']), { type: 'new' }), true);
+  assert.equal(core.matchesRule(item, rule(['terra_di_bari', 'gargano_daunia']), { type: 'new' }), false);
+  assert.equal(core.matchesRule(item, rule([]), { type: 'new' }), true);
+});
