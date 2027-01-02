@@ -625,3 +625,40 @@ export function pushFilter({ prefs, rules } = {}) {
     digest: p.enabled && p.digest,
   };
 }
+
+export const SCAN_HOURS = [8, 12, 16, 20];
+
+/**
+ * true se dall'ultima lettura dei portali è iniziata una nuova fascia (ora italiana).
+ * Confronta le fasce e non l'ora esatta perché GitHub può avviare il job in ritardo.
+ */
+export function isScanDue(lastScan, now = new Date()) {
+  const last = new Date(lastScan).getTime();
+  if (Number.isNaN(last)) return true;
+  const slotOf = (ms) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Rome',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23',
+      })
+        .formatToParts(ms)
+        .map((p) => [p.type, p.value])
+    );
+    const day = Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000;
+    return day * SCAN_HOURS.length + SCAN_HOURS.filter((h) => h <= +parts.hour).length;
+  };
+  return slotOf(now.getTime()) > slotOf(last);
+}
+
+/** Ultima lettura riuscita di un annuncio sui portali. */
+export function lastScanAt(listings) {
+  const times = listings
+    .filter((l) => !l.isCustomWatchlist)
+    .flatMap((l) => l.providers.map((p) => Date.parse(p.lastChecked)))
+    .filter((t) => !Number.isNaN(t));
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
