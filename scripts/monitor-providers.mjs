@@ -26,10 +26,28 @@ try {
   webpush = null;
 }
 
+import {
+  applyPresence,
+  escapeHtml,
+  formatEur,
+  formatNewListingsMessage,
+  interpretAdPage,
+  isActiveListing,
+  matchesAnyRule,
+  nextDueAt,
+  parseCasaPage,
+  parseSubitoPages,
+  reconcileListings,
+  selectPresenceChecks,
+} from './lib/radar-core.mjs';
+import { TARGET_TOWNS } from './lib/towns.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const LISTINGS_PATH = path.join(ROOT, 'public', 'data', 'listings.json');
 const REMINDERS_PATH = path.join(ROOT, 'public', 'data', 'reminders.json');
+
+const DEFAULT_RULES_PATH = path.join(ROOT, 'src', 'data', 'defaultAlertRules.json');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const SKIP_HARVEST = process.argv.includes('--skip-harvest');
@@ -48,694 +66,274 @@ if (webpush && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   }
 }
 
-const PROV_SUBITO_SLUG = {
-  FG: 'foggia',
-  BT: 'barletta-andria-trani',
-  BA: 'bari',
-  BR: 'brindisi',
-  TA: 'taranto',
-  LE: 'lecce',
-};
+const sleep = (t) => new Promise((resolve) => setTimeout(resolve, t));
 
-function townSpec(
-  municipality,
-  macroArea,
-  subZone,
-  province,
-  lat,
-  lng,
-  seaKm,
-  avgEurSqm,
-  casaSlug,
-  subitoSlug,
-  includeVillas = true
-) {
-  const pSlug = PROV_SUBITO_SLUG[province];
-  const subitoUrls = subitoSlug
-    ? [
-        `https://www.subito.it/annunci-puglia/vendita/appartamenti/${pSlug}/${subitoSlug}/`,
-        ...(includeVillas
-          ? [`https://www.subito.it/annunci-puglia/vendita/ville-singole-e-a-schiera/${pSlug}/${subitoSlug}/`]
-          : []),
-      ]
-    : [];
-  return {
-    municipality,
-    macroArea,
-    subZone,
-    province,
-    lat,
-    lng,
-    seaKm,
-    avgEurSqm,
-    casaUrl: `https://www.casa.it/vendita/residenziale/${casaSlug}/`,
-    subitoUrls,
-  };
-}
-
-// 45 Strategic Municipalities spanning ALL 7 Macrozone of Puglia
-const TARGET_TOWNS = [
-  // 1. GARGANO, DAUNIA & TAVOLIERE (FG)
-  townSpec('Vieste', 'gargano_daunia', 'gargano_costa', 'FG', 41.8821, 16.1795, 0.3, 2250, 'vieste', 'vieste'),
-  townSpec('Peschici', 'gargano_daunia', 'gargano_costa', 'FG', 41.9472, 16.0138, 0.3, 2300, 'peschici', 'peschici', false),
-  townSpec('Mattinata', 'gargano_daunia', 'gargano_costa', 'FG', 41.7088, 16.0518, 1.5, 1950, 'mattinata', 'mattinata', false),
-  townSpec('Manfredonia', 'gargano_daunia', 'gargano_costa', 'FG', 41.6295, 15.9158, 0.4, 1480, 'manfredonia', 'manfredonia'),
-  townSpec('Foggia', 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.4622, 15.5446, 32.0, 1280, 'foggia', 'foggia', false),
-  townSpec('Lucera', 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.5082, 15.3359, 48.0, 980, 'lucera', 'lucera', false),
-  townSpec("Monte Sant'Angelo", 'gargano_daunia', 'daunia_tavoliere', 'FG', 41.7067, 15.9554, 7.0, 1050, 'monte-sant-angelo', null, false),
-
-  // 2. COSTA IMPERIALE BAT & ALTA MURGIA (BT)
-  townSpec('Trani', 'bat', 'bat_costa', 'BT', 41.2737, 16.4162, 0.4, 2150, 'trani', 'trani'),
-  townSpec('Barletta', 'bat', 'bat_costa', 'BT', 41.3196, 16.2819, 0.6, 1780, 'barletta', 'barletta'),
-  townSpec('Bisceglie', 'bat', 'bat_costa', 'BT', 41.2409, 16.5022, 0.5, 1850, 'bisceglie', 'bisceglie'),
-  townSpec('Margherita di Savoia', 'bat', 'bat_costa', 'BT', 41.3742, 16.1489, 0.2, 1550, 'margherita-di-savoia', 'margherita-di-savoia', false),
-  townSpec('Andria', 'bat', 'bat_murgia_entroterra', 'BT', 41.2279, 16.2957, 11.5, 1420, 'andria', 'andria'),
-  townSpec('Canosa di Puglia', 'bat', 'bat_murgia_entroterra', 'BT', 41.2225, 16.0664, 21.0, 980, 'canosa-di-puglia', 'canosa-di-puglia', false),
-
-  // 3. TERRA DI BARI, COSTA SUD & MURGIA DEI TRULLI (BA)
-  townSpec('Bari', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.1171, 16.8719, 0.8, 2350, 'bari', 'bari'),
-  townSpec('Giovinazzo', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.1878, 16.6725, 0.3, 2050, 'giovinazzo', 'giovinazzo', false),
-  townSpec('Molfetta', 'terra_di_bari', 'bari_citta_costa_nord', 'BA', 41.2012, 16.5983, 0.5, 1820, 'molfetta', 'molfetta', false),
-  townSpec('Polignano a Mare', 'terra_di_bari', 'bari_costa_sud', 'BA', 40.9961, 17.2189, 0.3, 3150, 'polignano-a-mare', 'polignano-a-mare'),
-  townSpec('Monopoli', 'terra_di_bari', 'bari_costa_sud', 'BA', 40.9522, 17.3021, 0.4, 2550, 'monopoli', 'monopoli'),
-  townSpec('Alberobello', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.784, 17.2375, 19.0, 2150, 'alberobello', 'alberobello', true),
-  townSpec('Conversano', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.9678, 17.1142, 9.0, 1580, 'conversano', 'conversano', false),
-  townSpec('Altamura', 'terra_di_bari', 'bari_murgia_trulli', 'BA', 40.8273, 16.5529, 43.0, 1520, 'altamura', 'altamura', false),
-
-  // 4. VALLE D'ITRIA & ALTO SALENTO (BR + Locorotondo/Martina)
-  townSpec('Ostuni', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.7289, 17.5773, 6.5, 2350, 'ostuni', 'ostuni'),
-  townSpec('Cisternino', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.7423, 17.4257, 13.5, 2050, 'cisternino', 'cisternino', true),
-  townSpec('Ceglie Messapica', 'valle_ditria_brindisi', 'valle_ditria', 'BR', 40.6468, 17.5159, 17.0, 1550, 'ceglie-messapica', 'ceglie-messapica', true),
-  townSpec('Locorotondo', 'valle_ditria_brindisi', 'valle_ditria', 'BA', 40.7534, 17.3282, 16.5, 2000, 'locorotondo', 'locorotondo', false),
-  townSpec('Martina Franca', 'valle_ditria_brindisi', 'valle_ditria', 'TA', 40.7037, 17.3361, 22.0, 1550, 'martina-franca', 'martina-franca', true),
-  townSpec('Fasano', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.8351, 17.3601, 4.0, 2400, 'fasano', 'fasano'),
-  townSpec('Carovigno', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.7069, 17.6584, 5.5, 1850, 'carovigno', 'carovigno'),
-  townSpec('Brindisi', 'valle_ditria_brindisi', 'alto_salento_brindisi', 'BR', 40.6327, 17.9418, 0.6, 1320, 'brindisi', 'brindisi', false),
-
-  // 5. TARANTO, GRAVINE & DUNE IONICHE (TA)
-  townSpec('Taranto', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.4644, 17.247, 0.5, 1150, 'taranto', 'taranto'),
-  townSpec('Manduria', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.4028, 17.6331, 8.5, 1280, 'manduria', 'manduria'),
-  townSpec('Maruggio', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.3228, 17.5714, 1.8, 1780, 'maruggio', 'maruggio'),
-  townSpec('Pulsano', 'taranto_arco_ionico', 'taranto_dune_est', 'TA', 40.3845, 17.3556, 2.0, 1350, 'pulsano', 'pulsano', true),
-  townSpec('Castellaneta', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.6288, 16.9389, 16.0, 1320, 'castellaneta', 'castellaneta', false),
-  townSpec('Massafra', 'taranto_arco_ionico', 'taranto_citta_gravine', 'TA', 40.5886, 17.1147, 9.5, 1120, 'massafra', 'massafra', false),
-
-  // 6. LECCE BAROCCA & SALENTO ADRIATICO (LE)
-  townSpec('Lecce', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.3515, 18.175, 11.0, 1750, 'lecce', 'lecce'),
-  townSpec('Galatina', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.1738, 18.1694, 17.0, 1080, 'galatina', 'galatina', false),
-  townSpec('Maglie', 'salento_adriatico_lecce', 'salento_lecce_barocco', 'LE', 40.1194, 18.2991, 13.5, 1120, 'maglie', 'maglie', false),
-  townSpec('Melendugno', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.2747, 18.4044, 1.2, 2050, 'melendugno', 'melendugno'),
-  townSpec('Otranto', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.1439, 18.4912, 0.4, 2650, 'otranto', 'otranto', false),
-  townSpec('Santa Cesarea Terme', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.036, 18.4589, 0.3, 2300, 'santa-cesarea-terme', null, false),
-  townSpec('Castro', 'salento_adriatico_lecce', 'salento_adriatico', 'LE', 40.0067, 18.4239, 0.35, 2480, 'castro-le', null, false),
-
-  // 7. SALENTO IONICO & CAPO DI LEUCA (LE)
-  townSpec('Porto Cesareo', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.2633, 17.8924, 0.35, 2300, 'porto-cesareo', 'porto-cesareo'),
-  townSpec('Nardò', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.1797, 18.0315, 4.5, 1620, 'nardo', 'nardo'),
-  townSpec('Gallipoli', 'salento_ionico_leuca', 'salento_ionico', 'LE', 40.0559, 17.9926, 0.35, 2250, 'gallipoli', 'gallipoli'),
-  townSpec('Ugento', 'salento_ionico_leuca', 'salento_ionico', 'LE', 39.9272, 18.1614, 4.5, 1750, 'ugento', 'ugento'),
-  townSpec('Salve', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.8391, 18.2568, 1.5, 2100, 'salve', 'salve'),
-  townSpec('Castrignano del Capo', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.8051, 18.3585, 1.0, 2150, 'castrignano-del-capo', null, false),
-  townSpec('Tricase', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.9306, 18.3553, 2.5, 1450, 'tricase', 'tricase', false),
-  townSpec('Specchia', 'salento_ionico_leuca', 'capo_di_leuca', 'LE', 39.9389, 18.2983, 11.0, 1120, 'specchia', null, false),
-];
-
-function formatEur(n) {
-  return new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(n);
-}
-
-function escapeHtml(s = '') {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function deterministicJitter(seedStr, scale = 0.008) {
-  let h = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+/** Regole per il canale Telegram principale: secret ALERT_RULES_JSON, altrimenti quelle predefinite. */
+async function loadChannelRules() {
+  if (process.env.ALERT_RULES_JSON) {
+    try {
+      const parsed = JSON.parse(process.env.ALERT_RULES_JSON);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      /* segnalato sotto */
+    }
+    console.warn('ALERT_RULES_JSON non valido: uso le regole predefinite');
   }
-  const norm = ((h >>> 0) % 10000) / 10000 - 0.5;
-  return norm * scale;
+  return JSON.parse(await fs.readFile(DEFAULT_RULES_PATH, 'utf8'));
 }
 
-function classifyCategory(title, desc, rawType = '', isAuction = false) {
-  const t = `${title} ${desc} ${rawType}`.toLowerCase();
-  if (isAuction || /\basta\b|tribunale|giudiziari|esecuzion/.test(t)) return 'asta_opportunita';
-  if (/masseria|trullo|trulli|pajara|lamia|casale|rustico|frantoio|volte a stella/.test(t)) {
-    return 'tipico_pugliese';
-  }
-  if (/terreno|rudere|uliveto|edificabile/.test(t)) return 'terreno_rudere';
-  if (/villa|villetta/.test(t)) return 'villa';
-  if (/indipendente|terracielo|terra-cielo|palazzotto|casa singola|stabile/.test(t)) {
-    return 'indipendente';
-  }
-  return 'appartamento';
-}
-
-function classifyCondition(title, desc) {
-  const t = `${title} ${desc}`.toLowerCase();
-  if (/rudere|al grezzo|allo stato rustico|da demolire/.test(t)) return 'grezzo_rudere';
-  if (/da ristrutturare|da rimodernare|da riqualificare/.test(t)) return 'da_ristrutturare';
-  if (/ristrutturat|nuova costruzione|chiavi in mano|appena rifinit|pari al nuovo/.test(t)) {
-    return 'nuovo_ristrutturato';
-  }
-  return 'abitabile';
-}
-
-function extractFeatures(title, desc, seaKm) {
-  const t = `${title} ${desc}`.toLowerCase();
-  const feats = [];
-  if (seaKm <= 0.35 || /vista mare|fronte mare|sul mare|lungomare/.test(t)) feats.push('vista_mare');
-  if (/terrazz|veranda|lastrico|area solare|balcon/.test(t)) feats.push('terrazzo');
-  if (/giardin|uliveto|terreno|corte|cortile|ettar/.test(t)) feats.push('giardino_terreno');
-  if (/box|garage|posto auto|parcheggio/.test(t)) feats.push('box_posto_auto');
-  if (/volte|pietra|tufo|stella|carparo|botte|trull/.test(t)) feats.push('volte_pietra');
-  if (/ascensor/.test(t)) feats.push('ascensore');
-  if (/piscina/.test(t)) feats.push('piscina_possibile');
-  if (/frazionabil|due ingressi|doppia unit|b&b|affittacamere/.test(t)) feats.push('frazionabile');
-  return feats.length ? feats : ['terrazzo'];
-}
-
-function inferStrategies(category, seaKm, feats) {
-  const s = new Set();
-  if (seaKm <= 4 || category === 'villa' || category === 'tipico_pugliese') s.add('casa_vacanze');
-  if (feats.includes('frazionabile') || feats.includes('volte_pietra') || seaKm <= 1.5 || category === 'asta_opportunita') {
-    s.add('investimento_bnb');
-  }
-  if (category === 'appartamento' || category === 'indipendente' || category === 'villa') {
-    s.add('prima_casa');
-  }
-  return [...s];
-}
-
-function detectMentionedPreviousPrice(text, currentPrice) {
-  const lower = (text || '').toLowerCase();
-  const explicitFrom = lower.match(/ribassat[oa]\s+da\s*(?:€|euro)?\s*([0-9]{2,3}(?:\.[0-9]{3})+)/i);
-  if (explicitFrom) {
-    const val = Number(explicitFrom[1].replace(/\./g, ''));
-    if (val > currentPrice && val <= currentPrice * 1.45) return val;
-  }
-  return null;
-}
-
-async function fetchHtml(url) {
+async function fetchPage(url) {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 11000);
     const r = await fetch(url, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(11000),
       headers: {
         Accept: 'text/html,application/xhtml+xml',
         'Accept-Language': 'it-IT,it;q=0.9',
       },
     });
-    clearTimeout(timer);
-    if (!r.ok) return null;
-    return await r.text();
+    return { status: r.status, url: r.url, html: r.ok ? await r.text() : null };
   } catch {
-    return null;
+    return { status: 0, url, html: null };
   }
 }
 
-async function harvestCasaTown(town, maxItems = 3) {
-  if (!town.casaUrl) return [];
-  const html = await fetchHtml(town.casaUrl);
-  if (!html) return [];
-  const m = html.match(/window\.__INITIAL_STATE__\s*=\s*JSON\.parse\("((?:\\.|[^"\\])*)"\)/);
-  if (!m) return [];
+async function mapInBatches(items, size, fn) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
+  }
+  return out;
+}
 
-  let state;
+async function harvestTown(town) {
+  const [casa, ...subito] = await Promise.all([town.casaUrl, ...town.subitoUrls].map(fetchPage));
+  const casaPage = parseCasaPage(casa.html, town);
+  const subitoPage = parseSubitoPages(
+    subito.map((p) => p.html),
+    town
+  );
+  const show = (p) => (p.ok ? p.ads.length : 'non letto');
+  console.log(
+    `  [${town.province} · ${town.municipality}] Casa.it=${show(casaPage)}, Subito.it=${
+      town.subitoUrls.length ? show(subitoPage) : '-'
+    }`
+  );
+  return [casaPage, subitoPage];
+}
+
+async function checkPresence(listing) {
+  const verdicts = [];
+  for (const offer of listing.providers.filter((p) => p.externalId)) {
+    verdicts.push(interpretAdPage(await fetchPage(offer.url), offer.externalId));
+  }
+  if (verdicts.includes('online')) return 'online';
+  return verdicts.length > 0 && verdicts.every((v) => v === 'gone') ? 'gone' : 'unknown';
+}
+
+function channelSubscriptions() {
   try {
-    state = JSON.parse(JSON.parse('"' + m[1] + '"'));
+    const parsed = JSON.parse(WEB_PUSH_SUBSCRIPTIONS_RAW);
+    return (Array.isArray(parsed) ? parsed : [parsed]).filter((sub) => sub?.endpoint);
   } catch {
     return [];
   }
-
-  const rawList = state?.search?.list || [];
-  const results = [];
-  const today = new Date().toISOString().slice(0, 10);
-
-  const validAds = rawList.filter((it) => {
-    const p = Number(it?.features?.price?.marker?.originalPrice);
-    const mq = Number(it?.features?.mq);
-    const descLower = String(it?.description || '').toLowerCase();
-    if (descLower.includes('procedura conclusa') || descLower.includes('asta conclusa')) return false;
-    // Verify region is Puglia so homonym towns outside Puglia are excluded
-    const region = String(it?.geoInfos?.region || 'Puglia').toLowerCase();
-    if (region && region !== 'puglia') return false;
-    return it?.id && it?.uri && p >= 40000 && p <= 650000 && mq >= 36 && mq <= 650;
-  });
-
-  const nonAuctions = validAds
-    .filter((it) => !it.isAuction && !/\basta\b|tribunale|giudiziari/i.test(`${it.highlight || ''} ${it.description || ''}`))
-    .sort((a, b) => a.features.price.marker.originalPrice / a.features.mq - b.features.price.marker.originalPrice / b.features.mq);
-
-  const activeAuctions = validAds
-    .filter((it) => it.isAuction || /\basta\b|tribunale|giudiziari/i.test(`${it.highlight || ''} ${it.description || ''}`))
-    .sort((a, b) => a.features.price.marker.originalPrice / a.features.mq - b.features.price.marker.originalPrice / b.features.mq);
-
-  const candidates = [
-    ...nonAuctions.slice(0, Math.max(1, maxItems - (activeAuctions.length > 0 ? 1 : 0))),
-    ...activeAuctions.slice(0, 1),
-  ].slice(0, maxItems);
-
-  for (const it of candidates) {
-    const price = Number(it.features.price.marker.originalPrice);
-    const sqm = Number(it.features.mq);
-    const rooms = Number(it.features.rooms) || 3;
-    const bathrooms = Number(it.features.bathrooms) || 1;
-    const url = new URL(`https://www.casa.it${it.uri}`).href;
-    const street = it.geoInfos?.street || it.title?.main || town.municipality;
-    const title = (it.highlight || it.title?.main || `Immobile a ${town.municipality}`).trim();
-    const desc = (it.description || title).replace(/\s+/g, ' ').trim();
-    const lat = Number(it.geoInfos?.lat) || Number((town.lat + deterministicJitter(`lat-${it.id}`)).toFixed(5));
-    const lng = Number(it.geoInfos?.lon) || Number((town.lng + deterministicJitter(`lng-${it.id}`)).toFixed(5));
-    const category = classifyCategory(title, desc, it.propertyType, Boolean(it.isAuction));
-    const condition = classifyCondition(title, desc);
-    const features = extractFeatures(title, desc, town.seaKm);
-    const strategies = inferStrategies(category, town.seaKm, features);
-    const isPrivateCasa =
-      /privato/i.test(String(it.publisher?.publisherType || '')) ||
-      /^privato$/i.test(String(it.publisher?.publisherName || '').trim());
-    const agencyName = isPrivateCasa
-      ? 'Privato su Casa.it'
-      : it.publisher?.publisherName || 'Agenzia su Casa.it';
-    const imageUrl = it.media?.items?.[0]?.uri
-      ? `https://images-1.casa.it/360x265${it.media.items[0].uri}`
-      : undefined;
-
-    const mentionedOld = detectMentionedPreviousPrice(`${title} ${desc}`, price);
-    const initialPrice = mentionedOld || price;
-
-    results.push({
-      id: `casa-${it.id}`,
-      title: title.slice(0, 110),
-      macroArea: town.macroArea,
-      subZone: town.subZone,
-      province: town.province,
-      municipality: town.municipality,
-      microZone: street,
-      lat,
-      lng,
-      seaDistanceKm: town.seaKm,
-      category,
-      condition,
-      strategies,
-      features,
-      sqm,
-      rooms,
-      bathrooms,
-      floor: it.features?.level || undefined,
-      energyClass: it.features?.energyClass || undefined,
-      currentPrice: price,
-      initialPrice,
-      previousPrice: mentionedOld || undefined,
-      lastPriceChangeDate: mentionedOld ? today : undefined,
-      listedAt: today,
-      zoneBenchmarkEurSqm: town.avgEurSqm,
-      primaryProvider: 'casait',
-      imageUrl,
-      providers: [
-        {
-          provider: 'casait',
-          url,
-          price,
-          agencyName,
-          lastChecked: new Date().toISOString(),
-          externalId: String(it.id),
-        },
-      ],
-      priceHistory: mentionedOld
-        ? [
-            { date: today, price: mentionedOld, provider: 'casait', note: 'Prezzo precedente indicato' },
-            { date: today, price, provider: 'casait', note: 'Prezzo ribassato attuale' },
-          ]
-        : [{ date: today, price, provider: 'casait', note: 'Rilevazione live Casa.it' }],
-      description: desc.slice(0, 380),
-    });
-  }
-
-  return results;
 }
 
-async function harvestSubitoTown(town, maxItems = 2) {
-  if (!town.subitoUrls?.length) return [];
-  const collected = [];
-  const today = new Date().toISOString().slice(0, 10);
-
-  for (const sUrl of town.subitoUrls) {
-    const html = await fetchHtml(sUrl);
-    if (!html) continue;
-    const m = html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
-    if (!m) continue;
-
-    let nextData;
-    try {
-      nextData = JSON.parse(m[1]);
-    } catch {
-      continue;
-    }
-
-    const list = nextData?.props?.pageProps?.initialState?.items?.originalList || [];
-    for (const it of list) {
-      const priceVal = Number(it?.features?.['/price']?.values?.[0]?.key);
-      const sqmVal = Number(it?.features?.['/size']?.values?.[0]?.key);
-      const rawAdUrl = it?.urls?.default;
-      if (!rawAdUrl || !priceVal || priceVal < 40000 || priceVal > 650000 || !sqmVal || sqmVal < 35 || sqmVal > 650) {
-        continue;
-      }
-
-      const combinedSubText = `${it.subject || ''} ${it.body || ''}`.toLowerCase();
-      if (/\basta\b|tribunale|procedura conclusa|asteflorio|gobid/i.test(combinedSubText)) {
-        continue;
-      }
-      const adUrl = new URL(rawAdUrl).href;
-
-      const urnId = (it.urn || adUrl).split(':').pop().replace(/\D/g, '') || String(Date.now());
-      const rooms = parseInt(it?.features?.['/room']?.values?.[0]?.value || '3', 10) || 3;
-      const bathrooms = parseInt(it?.features?.['/bathrooms']?.values?.[0]?.value || '1', 10) || 1;
-      const floor = it?.features?.['/floor']?.values?.[0]?.value;
-      const title = (it.subject || `Immobile a ${town.municipality}`).trim();
-      const desc = (it.body || title).replace(/\s+/g, ' ').trim();
-      const listedAt = it.date ? it.date.slice(0, 10) : today;
-      const agencyName =
-        it.advertiser?.shopName ||
-        (it.advertiser?.company ? 'Agenzia su Subito.it' : 'Privato su Subito.it');
-      const imgBase = it.images?.[0]?.cdnBaseUrl;
-      const imageUrl = imgBase ? `${imgBase}?rule=card-desktop-new-small-1x-auto` : undefined;
-
-      const category = classifyCategory(title, desc, it.category?.label, false);
-      const condition = classifyCondition(title, desc);
-      const features = extractFeatures(title, desc, town.seaKm);
-      const strategies = inferStrategies(category, town.seaKm, features);
-      const mentionedOld = detectMentionedPreviousPrice(`${title} ${desc}`, priceVal);
-
-      collected.push({
-        id: `subito-${urnId}`,
-        title: title.slice(0, 110),
-        macroArea: town.macroArea,
-        subZone: town.subZone,
-        province: town.province,
-        municipality: town.municipality,
-        microZone: town.municipality,
-        lat: Number((town.lat + deterministicJitter(`slat-${urnId}`, 0.015)).toFixed(5)),
-        lng: Number((town.lng + deterministicJitter(`slng-${urnId}`, 0.015)).toFixed(5)),
-        seaDistanceKm: town.seaKm,
-        category,
-        condition,
-        strategies,
-        features,
-        sqm: sqmVal,
-        rooms,
-        bathrooms,
-        floor: floor ? `${floor}° piano` : undefined,
-        currentPrice: priceVal,
-        initialPrice: mentionedOld || priceVal,
-        previousPrice: mentionedOld || undefined,
-        lastPriceChangeDate: mentionedOld ? today : undefined,
-        listedAt,
-        zoneBenchmarkEurSqm: town.avgEurSqm,
-        primaryProvider: 'subito',
-        imageUrl,
-        providers: [
-          {
-            provider: 'subito',
-            url: adUrl,
-            price: priceVal,
-            agencyName,
-            lastChecked: new Date().toISOString(),
-            externalId: urnId,
-          },
-        ],
-        priceHistory: mentionedOld
-          ? [
-              { date: listedAt, price: mentionedOld, provider: 'subito', note: 'Prezzo precedente indicato' },
-              { date: today, price: priceVal, provider: 'subito', note: 'Prezzo ribassato attuale' },
-            ]
-          : [{ date: listedAt, price: priceVal, provider: 'subito', note: 'Pubblicato su Subito.it' }],
-        description: desc.slice(0, 380),
-      });
-    }
+async function pushTo(sub, payload) {
+  if (DRY_RUN || !webpush || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return false;
+  try {
+    await webpush.sendNotification(sub, JSON.stringify(payload));
+    return true;
+  } catch (err) {
+    console.warn('  [web-push] Invio fallito:', err.statusCode || err.message);
+    return false;
   }
-
-  // Deduplicate by id within collected
-  const seen = new Set();
-  return collected
-    .filter((x) => {
-      if (seen.has(x.id)) return false;
-      seen.add(x.id);
-      return true;
-    })
-    .sort((a, b) => a.currentPrice / a.sqm - b.currentPrice / b.sqm)
-    .slice(0, maxItems);
-}
-
-function mergeCrossProviderListings(casaListings, subitoListings) {
-  const seenIds = new Set();
-  const merged = [];
-  for (const c of casaListings) {
-    if (!seenIds.has(c.id)) {
-      seenIds.add(c.id);
-      merged.push(c);
-    }
-  }
-
-  for (const sub of subitoListings) {
-    if (seenIds.has(sub.id)) continue;
-    const match = merged.find(
-      (c) =>
-        c.municipality === sub.municipality &&
-        Math.abs(c.sqm - sub.sqm) <= 2 &&
-        c.rooms === sub.rooms &&
-        Math.abs(c.currentPrice - sub.currentPrice) / Math.max(c.currentPrice, 1) <= 0.15 &&
-        !c.providers.some((p) => p.provider === 'subito')
-    );
-
-    if (match) {
-      match.providers.push(sub.providers[0]);
-      match.currentPrice = Math.min(match.currentPrice, sub.currentPrice);
-      match.initialPrice = Math.max(match.initialPrice, sub.initialPrice);
-    } else {
-      seenIds.add(sub.id);
-      merged.push(sub);
-    }
-  }
-  return merged;
 }
 
 async function sendWebPush(payload) {
-  if (DRY_RUN || !webpush || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !WEB_PUSH_SUBSCRIPTIONS_RAW) {
-    return;
-  }
-  let subs = [];
-  try {
-    const parsed = JSON.parse(WEB_PUSH_SUBSCRIPTIONS_RAW);
-    subs = Array.isArray(parsed) ? parsed : [parsed];
-  } catch {
-    return;
-  }
+  const results = [];
+  for (const sub of channelSubscriptions()) results.push(await pushTo(sub, payload));
+  return results.some(Boolean);
+}
 
-  for (const sub of subs) {
-    if (!sub?.endpoint) continue;
+/** Invia un messaggio e restituisce true solo se Telegram lo ha accettato. */
+async function telegramTo(token, chatId, text) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      await webpush.sendNotification(sub, JSON.stringify(payload));
-      console.log('  [web-push] Notification delivered to PWA device');
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await res.json();
+      if (data.ok) return true;
+      console.warn(`  [telegram] Errore ${data.error_code}: ${data.description}`);
+      if (data.error_code !== 429 && data.error_code < 500) return false;
+      await sleep(Math.min(data.parameters?.retry_after || attempt * 2, 30) * 1000);
     } catch (err) {
-      console.warn('  [web-push] Delivery failed:', err.statusCode || err.message);
+      // Il messaggio d'errore di fetch non contiene l'URL, quindi nemmeno il token
+      console.warn('  [telegram] Errore di rete:', err.name);
+      await sleep(attempt * 2000);
     }
   }
+  return false;
 }
 
 async function sendTelegram(htmlText) {
   if (DRY_RUN || !BOT_TOKEN || !CHAT_ID) {
-    console.log('\n--- [TELEGRAM PREVIEW / DRY-RUN] ---');
+    console.log('\n--- [TELEGRAM PREVIEW / NON INVIATO] ---');
     console.log(htmlText.replace(/<[^>]+>/g, ''));
-    console.log('------------------------------------');
-    return { ok: true, simulated: true };
+    console.log('----------------------------------------');
+    return false;
   }
+  return telegramTo(BOT_TOKEN, CHAT_ID, htmlText);
+}
 
-  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: CHAT_ID,
-      text: htmlText,
-      parse_mode: 'HTML',
-      disable_web_page_preview: false,
-    }),
-  });
-  return await res.json();
+const dropPctOf = ({ item, oldPrice }) =>
+  Number((((oldPrice - item.currentPrice) / oldPrice) * 100).toFixed(1));
+
+function formatDropMessage({ item, oldPrice }, heading = 'RIBASSO PREZZO RILEVATO') {
+  const eurSqm = Math.round(item.currentPrice / Math.max(item.sqm, 1));
+  return [
+    `📉 <b>${escapeHtml(heading)} (-${dropPctOf({ item, oldPrice })}%)</b>`,
+    `📍 <b>${escapeHtml(item.municipality)} (${item.province})</b> — ${escapeHtml(item.microZone)}`,
+    `🏠 <b>${escapeHtml(item.title)}</b>`,
+    `💶 <b>${formatEur(item.currentPrice)}</b> (era ${formatEur(oldPrice)} · <b>${formatEur(eurSqm)}/mq</b>)`,
+    `🔗 <a href="${item.providers[0]?.url || ''}">Apri annuncio</a>`,
+  ].join('\n');
+}
+
+const selectUrl = (id) => `./?select=${encodeURIComponent(id)}`;
+
+const dropPush = (drop) => ({
+  title: `📉 Ribasso -${dropPctOf(drop)}% a ${drop.item.municipality} (${drop.item.province})`,
+  body: `${drop.item.title} sceso a ${formatEur(drop.item.currentPrice)}`,
+  listingId: drop.item.id,
+  url: selectUrl(drop.item.id),
+});
+
+const newListingsPush = (items) => ({
+  title:
+    items.length === 1
+      ? `🆕 Nuovo annuncio a ${items[0].municipality} (${items[0].province})`
+      : `🆕 ${items.length} nuovi annunci nel radar`,
+  body: items
+    .slice(0, 3)
+    .map((l) => `${l.municipality}: ${formatEur(l.currentPrice)}, ${l.sqm} mq`)
+    .join(' · '),
+  listingId: items[0].id,
+  url: selectUrl(items[0].id),
+});
+
+async function readJson(file, fallback) {
+  let raw;
+  try {
+    raw = await fs.readFile(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return fallback;
+    throw err;
+  }
+  // Un file corrotto deve fermare il job: ripartire da zero cancellerebbe lo storico
+  return JSON.parse(raw);
 }
 
 async function main() {
   console.log(
-    `[Puglia Home Radar] Harvesting ${TARGET_TOWNS.length} Puglia municipalities across 7 Macrozone (dryRun=${DRY_RUN})...`
+    `[Puglia Home Radar] Scansione di ${TARGET_TOWNS.length} comuni in 7 macrozone (dryRun=${DRY_RUN})...`
   );
 
-  let existingListings = [];
-  try {
-    existingListings = JSON.parse(await fs.readFile(LISTINGS_PATH, 'utf8'));
-  } catch {
-    existingListings = [];
-  }
-  const existingMap = new Map(existingListings.map((l) => [l.id, l]));
-
-  let reminders = [];
-  try {
-    reminders = JSON.parse(await fs.readFile(REMINDERS_PATH, 'utf8'));
-  } catch {
-    reminders = [];
-  }
-
-  let finalListings = existingListings;
-  let listingsChanged = false;
-  const priceDropAlerts = [];
+  const existing = await readJson(LISTINGS_PATH, []);
+  const reminders = await readJson(REMINDERS_PATH, []);
   const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
+  let listings = existing;
+  let drops = [];
+  let added = [];
 
   if (!SKIP_HARVEST) {
-    const allCasa = [];
-    const allSubito = [];
-
-    // Process towns in parallel batches of 5 for fast regional scanning
-    const BATCH_SIZE = 5;
-    for (let i = 0; i < TARGET_TOWNS.length; i += BATCH_SIZE) {
-      const batch = TARGET_TOWNS.slice(i, i + BATCH_SIZE);
-      const batchResults = await Promise.all(
-        batch.map(async (town) => {
-          const [cItems, sItems] = await Promise.all([
-            harvestCasaTown(town, 3),
-            harvestSubitoTown(town, 2),
-          ]);
-          console.log(
-            `  [${town.province} · ${town.municipality}] Casa.it=${cItems.length}, Subito.it=${sItems.length}`
-          );
-          return { cItems, sItems };
-        })
-      );
-      for (const r of batchResults) {
-        allCasa.push(...r.cItems);
-        allSubito.push(...r.sItems);
-      }
+    const pages = (await mapInBatches(TARGET_TOWNS, 5, harvestTown)).flat();
+    if (!pages.some((p) => p.ok)) {
+      console.warn('::warning::Nessuna pagina leggibile: portali irraggiungibili o formato cambiato');
     }
-
-    const harvested = mergeCrossProviderListings(allCasa, allSubito);
-
-    if (harvested.length > 0) {
-      for (const item of harvested) {
-        const prev = existingMap.get(item.id);
-        if (prev) {
-          item.listedAt = prev.listedAt || item.listedAt;
-          item.initialPrice = Math.max(prev.initialPrice || prev.currentPrice, item.initialPrice);
-          item.priceHistory = Array.isArray(prev.priceHistory) ? [...prev.priceHistory] : item.priceHistory;
-
-          if (item.currentPrice !== prev.currentPrice) {
-            item.previousPrice = prev.currentPrice;
-            item.lastPriceChangeDate = todayStr;
-            item.priceHistory.push({
-              date: todayStr,
-              price: item.currentPrice,
-              provider: item.primaryProvider,
-              note:
-                item.currentPrice < prev.currentPrice
-                  ? `Ribasso rilevato (-${formatEur(prev.currentPrice - item.currentPrice)})`
-                  : 'Aggiornamento prezzo',
-            });
-
-            if (item.currentPrice < prev.currentPrice) {
-              priceDropAlerts.push({ item, oldPrice: prev.currentPrice });
-            }
-          } else {
-            item.previousPrice = prev.previousPrice;
-            item.lastPriceChangeDate = prev.lastPriceChangeDate;
-          }
-        }
-      }
-
-      const customWatchlist = existingListings.filter((l) => l.isCustomWatchlist);
-      finalListings = [...customWatchlist, ...harvested];
-      listingsChanged = JSON.stringify(finalListings) !== JSON.stringify(existingListings);
-    }
-  }
-
-  for (const { item, oldPrice } of priceDropAlerts) {
-    const dropPct = (((oldPrice - item.currentPrice) / oldPrice) * 100).toFixed(1);
-    const eurSqm = Math.round(item.currentPrice / Math.max(item.sqm, 1));
-    const url = item.providers[0]?.url || '#';
-    await sendTelegram(
-      [
-        `📉 <b>RIBASSO PREZZO RILEVATO (-${dropPct}%)</b>`,
-        `📍 <b>${escapeHtml(item.municipality)} (${item.province})</b> — ${escapeHtml(item.microZone)}`,
-        `🏠 <b>${escapeHtml(item.title)}</b>`,
-        `💶 <b>${formatEur(item.currentPrice)}</b> (era ${formatEur(oldPrice)} · <b>${formatEur(eurSqm)}/mq</b>)`,
-        `🔗 <a href="${url}">Apri annuncio verificato</a>`,
-      ].join('\n')
+    const merged = reconcileListings(existing, pages, now);
+    const toCheck = selectPresenceChecks(merged.missing, now);
+    const results = new Map(
+      await mapInBatches(toCheck, 5, async (l) => [l.id, await checkPresence(l)])
     );
-    await sendWebPush({
-      title: `📉 Ribasso -${dropPct}% a ${item.municipality} (${item.province})`,
-      body: `${item.title} sceso a ${formatEur(item.currentPrice)} (${formatEur(eurSqm)}/mq)`,
-      listingId: item.id,
-      url: `./?select=${encodeURIComponent(item.id)}`,
-    });
+    listings = applyPresence(merged.listings, merged.missing, results, now);
+    drops = merged.drops;
+    // Al primo avvio tutto è "nuovo": non ha senso notificarlo
+    added = existing.length > 0 ? merged.added : [];
   }
 
+  const profiles = await loadCloudProfiles();
+
+  for (const drop of drops) {
+    await sendTelegram(formatDropMessage(drop));
+    await sendWebPush(dropPush(drop));
+  }
+
+  // Se il proprietario del canale ha un profilo cloud valgono le regole salvate nell'app
+  const owner = CHAT_ID && profiles.find((u) => u.chatId === CHAT_ID);
+  const channelRules = owner ? owner.rules : await loadChannelRules();
+  const channelNew = added.filter((l) => matchesAnyRule(l, channelRules, { type: 'new' }));
+  if (channelNew.length > 0) {
+    await sendTelegram(formatNewListingsMessage(channelNew));
+    await sendWebPush(newListingsPush(channelNew));
+  }
+
+  await dispatchProfileAlerts(profiles, drops, added);
+
+  const activeListings = listings.filter(isActiveListing);
   let remindersChanged = false;
   for (const rem of reminders) {
-    if (rem.sent) continue;
     const dueMs = new Date(rem.dueAt).getTime();
-    if (!Number.isNaN(dueMs) && dueMs <= now.getTime()) {
-      const linked = finalListings.find((l) => l.id === rem.listingId);
-      if (rem.kind === 'report_periodico') {
-        await sendDigestReport(finalListings);
-      } else {
-        const bestUrl = linked?.providers?.slice().sort((a, b) => a.price - b.price)[0]?.url;
-        await sendTelegram(
-          [
-            `⏰ <b>REMINDER PUGLIA HOME RADAR</b>`,
-            `<b>${escapeHtml(rem.title)}</b>`,
-            rem.municipality ? `📍 Area: <b>${escapeHtml(rem.municipality)}</b>` : '',
-            rem.targetPrice ? `🎯 Target offerta: <b>${formatEur(rem.targetPrice)}</b>` : '',
-            rem.notes ? `📝 Note: ${escapeHtml(rem.notes)}` : '',
-            linked ? `🏠 Immobile: ${escapeHtml(linked.title)} (${formatEur(linked.currentPrice)})` : '',
-            bestUrl ? `🔗 <a href="${bestUrl}">Apri annuncio</a>` : '',
-          ]
-            .filter(Boolean)
-            .join('\n')
-        );
-        await sendWebPush({
-          title: `⏰ Reminder Puglia Radar`,
-          body: `${rem.title}${rem.municipality ? ` · ${rem.municipality}` : ''}`,
-          listingId: rem.listingId || '',
-          url: rem.listingId ? `./?select=${encodeURIComponent(rem.listingId)}` : './',
-        });
-      }
+    if (rem.sent || Number.isNaN(dueMs) || dueMs > now.getTime()) continue;
 
-      rem.lastSentAt = now.toISOString();
-      if (rem.repeat === 'daily') {
-        rem.dueAt = new Date(dueMs + 24 * 3600 * 1000).toISOString();
-      } else if (rem.repeat === 'weekly') {
-        rem.dueAt = new Date(dueMs + 7 * 24 * 3600 * 1000).toISOString();
-      } else {
-        rem.sent = true;
-      }
-      remindersChanged = true;
+    let delivered;
+    if (rem.kind === 'report_periodico') {
+      delivered = await sendDigestReport(activeListings);
+    } else {
+      const linked = listings.find((l) => l.id === rem.listingId);
+      const bestUrl = linked?.providers?.slice().sort((a, b) => a.price - b.price)[0]?.url;
+      const viaTelegram = await sendTelegram(
+        [
+          `⏰ <b>REMINDER PUGLIA HOME RADAR</b>`,
+          `<b>${escapeHtml(rem.title)}</b>`,
+          rem.municipality ? `📍 Area: <b>${escapeHtml(rem.municipality)}</b>` : '',
+          rem.targetPrice ? `🎯 Target offerta: <b>${formatEur(rem.targetPrice)}</b>` : '',
+          rem.notes ? `📝 Note: ${escapeHtml(rem.notes)}` : '',
+          linked ? `🏠 Immobile: ${escapeHtml(linked.title)} (${formatEur(linked.currentPrice)})` : '',
+          linked && !isActiveListing(linked) ? `⚠️ Annuncio non più rilevato sui portali` : '',
+          bestUrl ? `🔗 <a href="${bestUrl}">Apri annuncio</a>` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      );
+      const viaPush = await sendWebPush({
+        title: `⏰ Reminder Puglia Radar`,
+        body: `${rem.title}${rem.municipality ? ` · ${rem.municipality}` : ''}`,
+        listingId: rem.listingId || '',
+        url: rem.listingId ? selectUrl(rem.listingId) : './',
+      });
+      delivered = viaTelegram || viaPush;
     }
+
+    // Non consegnato: resta in agenda e si riprova alla prossima esecuzione
+    if (!delivered) continue;
+    rem.lastSentAt = now.toISOString();
+    const next = nextDueAt(rem, now);
+    if (next) rem.dueAt = next;
+    else rem.sent = true;
+    remindersChanged = true;
   }
 
-  if (SEND_DIGEST) {
-    await sendDigestReport(finalListings);
-  }
+  if (SEND_DIGEST) await sendDigestReport(activeListings);
 
-  // Dispatch personalized per-user alerts if Supabase Multi-User Cloud is configured
-  await dispatchPerUserSupabaseAlerts(priceDropAlerts);
-
+  const listingsChanged = JSON.stringify(listings) !== JSON.stringify(existing);
   if (!DRY_RUN) {
     if (listingsChanged) {
-      await fs.writeFile(LISTINGS_PATH, JSON.stringify(finalListings, null, 2) + '\n', 'utf8');
+      await fs.writeFile(LISTINGS_PATH, JSON.stringify(listings, null, 2) + '\n', 'utf8');
     }
     if (remindersChanged) {
       await fs.writeFile(REMINDERS_PATH, JSON.stringify(reminders, null, 2) + '\n', 'utf8');
@@ -743,7 +341,9 @@ async function main() {
   }
 
   console.log(
-    `[Puglia Home Radar] Done! Total regional live listings=${finalListings.length}, newDrops=${priceDropAlerts.length}, saved=${!DRY_RUN && listingsChanged}`
+    `[Puglia Home Radar] Fine. Attivi=${activeListings.length}, non più rilevati=${
+      listings.length - activeListings.length
+    }, nuovi=${added.length}, ribassi=${drops.length}, salvato=${!DRY_RUN && listingsChanged}`
   );
 }
 
@@ -777,7 +377,7 @@ async function sendDigestReport(listings) {
     return `${idx + 1}. <b>${escapeHtml(d.municipality)} (${d.province})</b> — <a href="${url}">${escapeHtml(d.title)}</a>\n   💶 <b>${formatEur(d.currentPrice)}</b> (${formatEur(d.eurSqm)}/mq · <b>${tag}</b>)`;
   });
 
-  await sendTelegram(
+  const viaTelegram = await sendTelegram(
     [
       `📊 <b>DIGEST REGIONALE PUGLIA HOME RADAR (7 MACROZONE)</b>`,
       `📌 Annunci reali attivi: <b>${listings.length}</b> (${provStr})`,
@@ -786,101 +386,61 @@ async function sendDigestReport(listings) {
       ...lines,
     ].join('\n')
   );
+  let viaPush = false;
   if (bestValue[0]) {
-    await sendWebPush({
+    viaPush = await sendWebPush({
       title: `📊 Digest Puglia Radar (${listings.length} annunci attivi)`,
       body: `Top occasione: ${bestValue[0].municipality} a ${formatEur(bestValue[0].currentPrice)} (${formatEur(bestValue[0].eurSqm)}/mq)`,
       listingId: bestValue[0].id,
       url: `./?select=${encodeURIComponent(bestValue[0].id)}`,
     });
   }
+  return viaTelegram || viaPush;
 }
 
-async function dispatchPerUserSupabaseAlerts(priceDropAlerts) {
-  const sbUrl = (process.env.SUPABASE_URL || '').trim();
+async function loadCloudProfiles() {
+  const sbUrl = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
   const sbServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!sbUrl || !sbServiceKey || priceDropAlerts.length === 0 || DRY_RUN) return;
-
+  if (!sbUrl || !sbServiceKey || DRY_RUN) return [];
   try {
     const resp = await fetch(
-      `${sbUrl.replace(/\/$/, '')}/rest/v1/puglia_radar_profiles?select=user_id,display_name,role,app_state,telegram_chat_id,push_subscription`,
-      {
-        headers: {
-          apikey: sbServiceKey,
-          Authorization: `Bearer ${sbServiceKey}`,
-        },
-      }
+      `${sbUrl}/rest/v1/puglia_radar_profiles?select=display_name,app_state,telegram_chat_id,push_subscription`,
+      { headers: { apikey: sbServiceKey, Authorization: `Bearer ${sbServiceKey}` } }
     );
-    if (!resp.ok) return;
-    const users = await resp.json();
-    if (!Array.isArray(users)) return;
-
-    for (const u of users) {
-      const rules = Array.isArray(u.app_state?.alertRules)
-        ? u.app_state.alertRules.filter((r) => r && r.active)
-        : [];
-      const userBotToken = u.app_state?.telegramCfg?.botToken || BOT_TOKEN;
-      const userChatId = u.telegram_chat_id || u.app_state?.telegramCfg?.chatId || '';
-
-      for (const { item, oldPrice } of priceDropAlerts) {
-        const eurSqm = Math.round(item.currentPrice / Math.max(item.sqm, 1));
-        const dropPct = Number((((oldPrice - item.currentPrice) / oldPrice) * 100).toFixed(1));
-        const matchesUserRule =
-          rules.length === 0 ||
-          rules.some((r) => {
-            if (r.macroArea && r.macroArea !== 'all' && r.macroArea !== item.macroArea) return false;
-            if (r.municipality && r.municipality !== item.municipality) return false;
-            if (r.sellerFilter === 'no_agency' || r.sellerFilter === 'agency') {
-              const isPriv = (item.providers || []).some((p) =>
-                /^privato\b|\bda privato\b|\bno agenzi|\bsenza agenzi/i.test(p.agencyName || '')
-              );
-              if (r.sellerFilter === 'no_agency' && !isPriv) return false;
-              if (r.sellerFilter === 'agency' && isPriv) return false;
-            }
-            if (r.maxPrice && item.currentPrice > r.maxPrice) return false;
-            if (r.maxEurSqm && eurSqm > r.maxEurSqm) return false;
-            if (r.minDropPct && dropPct < r.minDropPct) return false;
-            return true;
-          });
-
-        if (!matchesUserRule) continue;
-
-        if (userBotToken && userChatId) {
-          const url = item.providers?.[0]?.url || '#';
-          await fetch(`https://api.telegram.org/bot${userBotToken}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: userChatId,
-              parse_mode: 'HTML',
-              text: [
-                `👤 <b>Alert per ${escapeHtml(u.display_name || 'Utente')} (-${dropPct}%)</b>`,
-                `📍 <b>${escapeHtml(item.municipality)} (${item.province})</b>`,
-                `🏠 ${escapeHtml(item.title)}`,
-                `💶 <b>${formatEur(item.currentPrice)}</b> (era ${formatEur(oldPrice)})`,
-                `🔗 <a href="${url}">Apri annuncio</a>`,
-              ].join('\n'),
-            }),
-          }).catch(() => {});
-        }
-
-        if (webpush && u.push_subscription?.endpoint) {
-          await webpush
-            .sendNotification(
-              u.push_subscription,
-              JSON.stringify({
-                title: `📉 Alert ${u.display_name}: -${dropPct}% a ${item.municipality}`,
-                body: `${item.title} sceso a ${formatEur(item.currentPrice)}`,
-                listingId: item.id,
-                url: `./?select=${encodeURIComponent(item.id)}`,
-              })
-            )
-            .catch(() => {});
-        }
-      }
-    }
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const rows = await resp.json();
+    return rows.map((u) => ({
+      name: u.display_name || 'Utente',
+      rules: Array.isArray(u.app_state?.alertRules) ? u.app_state.alertRules : [],
+      chatId: String(u.telegram_chat_id || u.app_state?.telegramCfg?.chatId || '').trim(),
+      push: u.push_subscription?.endpoint ? u.push_subscription : null,
+    }));
   } catch (err) {
-    console.warn('[Supabase Multi-User Dispatch] Skipped:', err.message);
+    console.warn('[Supabase] Profili non caricati:', err.message);
+    return [];
+  }
+}
+
+/** Alert personali: il bot è sempre quello del canale, i token degli utenti non vanno nel cloud. */
+async function dispatchProfileAlerts(profiles, drops, added) {
+  const channelEndpoints = new Set(channelSubscriptions().map((s) => s.endpoint));
+  for (const user of profiles) {
+    // Chi riceve già il canale principale non deve ricevere doppioni
+    const chatId = BOT_TOKEN && user.chatId !== CHAT_ID ? user.chatId : '';
+    const push = user.push && !channelEndpoints.has(user.push.endpoint) ? user.push : null;
+
+    for (const drop of drops) {
+      const event = { type: 'drop', dropPct: dropPctOf(drop) };
+      if (!matchesAnyRule(drop.item, user.rules, event)) continue;
+      if (chatId) await telegramTo(BOT_TOKEN, chatId, formatDropMessage(drop, `Alert per ${user.name}`));
+      if (push) await pushTo(push, dropPush(drop));
+    }
+
+    const matching = added.filter((l) => matchesAnyRule(l, user.rules, { type: 'new' }));
+    if (matching.length > 0) {
+      if (chatId) await telegramTo(BOT_TOKEN, chatId, formatNewListingsMessage(matching));
+      if (push) await pushTo(push, newListingsPush(matching));
+    }
   }
 }
 

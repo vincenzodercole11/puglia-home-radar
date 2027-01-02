@@ -11,7 +11,7 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
 
 2. **Tassonomia & Filtri Avanzati**:
    - **Geografia**: Macro-area, Sub-zona (Costa / Entroterra & Murgia / Città Barocche / Adriatico / Ionio / Grecìa Salentina), Comune e Distanza massima dal mare (`≤ 500m`, `≤ 2 km`, `≤ 12 km`).
-   - **Provider monitorati**: `Immobiliare.it`, `Idealista`, `Casa.it`, `Subito.it`, `PVP / Aste Giudiziarie`, `Gate-away`, `Agenzie Locali Dirette`.
+   - **Provider monitorati in automatico**: `Casa.it` e `Subito.it`, su 50 comuni. Gli annunci di `Immobiliare.it`, `Idealista`, `PVP / Aste Giudiziarie`, `Gate-away` e agenzie locali si aggiungono a mano o con il bookmarklet.
    - **Segnali automatici**:
      - `Forte Ribasso ≥ 10%` e `Ribasso Prezzo` con grafico storico variazioni
      - `Arbitraggio Multi-Provider` (stesso immobile a prezzi diversi su più portali)
@@ -21,7 +21,7 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
 
 3. **Reminder & Alert su Telegram (Browser + Cron 24/7 GitHub Actions)**:
    - Connessione guidata al Bot Telegram con **rilevamento automatico del `Chat ID`** e pulsante di test immediato.
-   - Creazione **Reminder operativi** (visite, ricontatto agenzia con target offerta, scadenze aste, digest periodici) inviati sia in tempo reale sia tramite il job schedulato ogni 4 ore su GitHub Actions.
+   - Creazione **Reminder operativi** (visite, ricontatto agenzia con target offerta, scadenze aste, digest periodici) inviati sia in tempo reale sia tramite il job schedulato ogni ora su GitHub Actions.
    - **Bookmarklet 1-Click** da trascinare nei preferiti per catturare annunci direttamente mentre navighi sui portali immobiliari.
    - **Sync GitHub opzionale dalla UI**: salva nuovi annunci e reminder direttamente nel repository GitHub dal browser/smartphone.
 
@@ -41,11 +41,22 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
    - `TELEGRAM_BOT_TOKEN`: il token ottenuto da `@BotFather`
    - `TELEGRAM_CHAT_ID`: il tuo Chat ID (puoi rilevarlo in 1 click dalla tab *Bot Token & GitHub Sync* del sito!)
 
+## Come funziona il monitoraggio orario
+
+- Da ogni comune entrano nel radar i migliori annunci per €/mq; una volta entrati **vengono seguiti finché restano online**, anche se escono dai primi posti.
+- Un annuncio assente dalle pagine di ricerca viene ricontrollato sulla sua pagina. Diventa "Rimosso" se la pagina non esiste più, "Non più rilevato" se non si trova da 48 ore, ed è eliminato dopo 60 giorni. Se un portale non risponde non cambia nulla.
+- Su Telegram arrivano i **ribassi** e i **nuovi annunci** che rispettano le regole di alert: quelle salvate nell'app se il proprietario del canale ha un profilo cloud, altrimenti il secret `ALERT_RULES_JSON`, altrimenti `src/data/defaultAlertRules.json`.
+
+## Cloud Supabase (opzionale)
+
+Esegui `supabase/migrations/20270102_secure_profiles.sql` nel SQL Editor. Lo script si può rieseguire anche su un progetto già in uso: limita ogni utente al proprio profilo e cancella i token salvati dalle versioni precedenti. Token GitHub e Bot Token restano solo sul dispositivo; gli alert personali partono dal bot configurato in `TELEGRAM_BOT_TOKEN`, che ogni utente deve avviare con `/start`.
+
 ## Sviluppo locale
 
 ```powershell
 npm install
 npm run dev
+npm test
 # Test del motore di monitoraggio e digest Telegram in dry-run:
 npm run monitor:dry -- --digest
 ```
