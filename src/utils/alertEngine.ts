@@ -16,7 +16,11 @@ import {
   ProviderId,
   SellerType,
 } from '../types';
-import { computeQuickFinancials } from './financeEngine';
+import { computeQuickFinancials, defaultRenovationEurSqm } from './financeEngine';
+import { isActiveListing } from './listingMerge';
+
+/** Sconto minimo sulla media di zona, lavori inclusi, per segnalare un'occasione. */
+export const BELOW_ZONE_THRESHOLD_PCT = -60;
 
 export function detectSellerType(listing: PropertyListing): SellerType {
   const hasPrivateProvider = listing.providers.some((p) =>
@@ -95,6 +99,23 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
         )
       : 0;
 
+  // Un rudere costa poco al mq perché va ricostruito: il confronto equo include i lavori,
+  // al netto di quelli normali per un immobile abitabile (a cui si riferisce la media di zona)
+  const extraWorksEurSqm = Math.max(
+    0,
+    defaultRenovationEurSqm(listing.condition) - defaultRenovationEurSqm('abitabile')
+  );
+  const vsZoneAllInPct =
+    listing.zoneBenchmarkEurSqm > 0
+      ? Number(
+          (
+            ((pricePerSqm + extraWorksEurSqm - listing.zoneBenchmarkEurSqm) /
+              listing.zoneBenchmarkEurSqm) *
+            100
+          ).toFixed(1)
+        )
+      : 0;
+
   const providerSpreadEur = Math.max(0, maxProviderPrice - minProviderPrice);
 
   const listedMs = new Date(listing.listedAt).getTime();
@@ -136,12 +157,14 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     });
   }
 
-  if (vsZoneAvgPct <= -18) {
+  if (vsZoneAllInPct <= BELOW_ZONE_THRESHOLD_PCT) {
     alerts.push({
       type: 'below_zone_avg',
       severity: 'high',
       label: `${vsZoneAvgPct}% vs €/mq zona`,
-      detail: `${formatEur(pricePerSqm)}/mq contro media microzona ${formatEur(listing.zoneBenchmarkEurSqm)}/mq`,
+      detail:
+        `${formatEur(pricePerSqm)}/mq contro media zona ${formatEur(listing.zoneBenchmarkEurSqm)}/mq` +
+        (extraWorksEurSqm > 0 ? ` (${vsZoneAllInPct}% con i lavori stimati)` : ''),
       deltaPct: vsZoneAvgPct,
     });
   }
@@ -176,7 +199,9 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     });
   }
 
-  if (daysOnMarket <= 7) {
+  if (!isActiveListing(listing)) {
+    // Nessun segnale di novità o trattativa su un annuncio non più online
+  } else if (daysOnMarket <= 7) {
     alerts.push({
       type: 'new_listing',
       severity: 'info',
@@ -193,10 +218,11 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
   }
 
   // Compute Deal Score (0 - 100)
-  let score = 48;
+  let score = 40;
   score += Math.min(24, dropFromInitialPct * 1.5);
-  if (vsZoneAvgPct < 0) score += Math.min(20, Math.abs(vsZoneAvgPct) * 0.65);
-  else score -= Math.min(12, vsZoneAvgPct * 0.35);
+  // Scala proporzionale fino a -90%: con un tetto basso quasi tutti gli annunci avevano lo stesso punteggio
+  if (vsZoneAllInPct < 0) score += Math.min(90, Math.abs(vsZoneAllInPct)) * 0.3;
+  else score -= Math.min(12, vsZoneAllInPct * 0.35);
   if (providerSpreadEur >= 5000) score += 7;
   if (listing.seaDistanceKm <= 0.5) score += 5;
   if (listing.auctionDate) score += 4;
@@ -218,6 +244,7 @@ export function enrichListing(listing: PropertyListing, referenceDate = new Date
     dropRecentEur,
     dropRecentPct,
     vsZoneAvgPct,
+    vsZoneAllInPct,
     providerSpreadEur,
     daysOnMarket,
     alerts,
@@ -293,6 +320,10 @@ export function filterAndSortListings(
     } else if (filters.crmStage !== 'all' && stage !== filters.crmStage) {
       return false;
     }
+
+    // Gli annunci non più online si nascondono, tranne quelli che l'utente sta seguendo
+    const isFollowed = favorites.has(item.id) || (stage !== 'none' && stage !== 'discarded');
+    if (!filters.showUnlisted && !isActiveListing(item) && !isFollowed) return false;
 
     if (filters.onlyFavorites && !favorites.has(item.id)) return false;
     if (filters.onlyWithAlerts && item.alerts.length === 0) return false;

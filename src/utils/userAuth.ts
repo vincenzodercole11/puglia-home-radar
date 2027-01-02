@@ -7,7 +7,11 @@ import {
   UserRole,
   UserWorkspaceSnapshot,
 } from '../types';
+import defaultAlertRules from '../data/defaultAlertRules.json';
 import { AppUpdater } from './appUpdater';
+import { stripCloudSecrets } from './workspaceSecrets';
+
+export { mergeLocalSecrets } from './workspaceSecrets';
 
 export const ROLE_META: Record<
   UserRole,
@@ -78,40 +82,7 @@ export function pickAvatarColor(index: number): string {
 }
 
 export function getDefaultAlertRules(): SavedAlertRule[] {
-  return [
-    {
-      id: 'rule-bat-1',
-      name: 'BAT & Murgia · Ribassi o < 2.100 €/mq',
-      macroArea: 'bat',
-      municipality: '',
-      maxPrice: 260000,
-      maxEurSqm: 2100,
-      categories: [],
-      notifyTelegram: true,
-      active: true,
-    },
-    {
-      id: 'rule-salento-2',
-      name: 'Salento Ionico & Leuca · Occasioni entro 230k',
-      macroArea: 'salento_ionico_leuca',
-      municipality: '',
-      maxPrice: 230000,
-      minDropPct: 8,
-      categories: [],
-      notifyTelegram: true,
-      active: true,
-    },
-    {
-      id: 'rule-itria-3',
-      name: 'Valle d’Itria & Dune Ioniche · Sotto media €/mq',
-      macroArea: 'taranto_arco_ionico',
-      municipality: '',
-      maxPrice: 250000,
-      categories: [],
-      notifyTelegram: true,
-      active: true,
-    },
-  ];
+  return structuredClone(defaultAlertRules) as SavedAlertRule[];
 }
 
 export function getDefaultTelegramConfig(): TelegramConfig {
@@ -432,7 +403,7 @@ export async function pushCloudUserWorkspace(
       display_name: profile.displayName,
       role: profile.role,
       team_code: profile.teamCode || null,
-      app_state: workspace,
+      app_state: stripCloudSecrets(workspace),
       telegram_chat_id: workspace.telegramCfg.chatId || null,
       push_subscription: pushSubJson,
       updated_at: new Date().toISOString(),
@@ -443,55 +414,4 @@ export async function pushCloudUserWorkspace(
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
-export const SUPABASE_RLS_SCHEMA_SQL = `-- Schema Multi-Utente & Row-Level Security per Puglia Radar
-create table if not exists public.puglia_radar_profiles (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  display_name text not null default 'Utente',
-  role text not null default 'standard' check (role in ('admin', 'standard', 'partner', 'viewer')),
-  team_code text,
-  app_state jsonb not null default '{}'::jsonb,
-  telegram_chat_id text,
-  push_subscription jsonb,
-  updated_at timestamptz not null default now()
-);
-
-create index if not exists idx_puglia_radar_profiles_team_code
-  on public.puglia_radar_profiles(team_code)
-  where team_code is not null and team_code <> '';
-
-alter table public.puglia_radar_profiles enable row level security;
-
-create or replace function public.get_my_radar_team_code()
-returns text
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select team_code from public.puglia_radar_profiles where user_id = auth.uid();
-$$;
-
-create policy "Read own or shared team profile"
-  on public.puglia_radar_profiles for select
-  to authenticated
-  using (
-    (select auth.uid()) = user_id
-    or (
-      team_code is not null
-      and team_code <> ''
-      and team_code = public.get_my_radar_team_code()
-    )
-  );
-
-create policy "Insert own profile"
-  on public.puglia_radar_profiles for insert
-  to authenticated
-  with check ((select auth.uid()) = user_id);
-
-create policy "Update own profile"
-  on public.puglia_radar_profiles for update
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-`;
+export { default as SUPABASE_RLS_SCHEMA_SQL } from '../../supabase/migrations/20270102_secure_profiles.sql?raw';

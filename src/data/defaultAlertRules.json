@@ -1,0 +1,34 @@
+[
+  {
+    "id": "rule-bat-1",
+    "name": "BAT & Murgia · Ribassi o < 2.100 €/mq",
+    "macroArea": "bat",
+    "municipality": "",
+    "maxPrice": 260000,
+    "maxEurSqm": 2100,
+    "categories": [],
+    "notifyTelegram": true,
+    "active": true
+  },
+  {
+    "id": "rule-salento-2",
+    "name": "Salento Ionico & Leuca · Occasioni entro 230k",
+    "macroArea": "salento_ionico_leuca",
+    "municipality": "",
+    "maxPrice": 230000,
+    "minDropPct": 8,
+    "categories": [],
+    "notifyTelegram": true,
+    "active": true
+  },
+  {
+    "id": "rule-itria-3",
+    "name": "Valle d’Itria & Dune Ioniche · Sotto media €/mq",
+    "macroArea": "taranto_arco_ionico",
+    "municipality": "",
+    "maxPrice": 250000,
+    "categories": [],
+    "notifyTelegram": true,
+    "active": true
+  }
+]

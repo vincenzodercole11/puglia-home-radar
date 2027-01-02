@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
@@ -43,6 +47,8 @@ jobs:
           WEB_PUSH_SUBSCRIPTIONS: ${{ secrets.WEB_PUSH_SUBSCRIPTIONS }}
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Opzionale: regole per i nuovi annunci sul canale Telegram (JSON, stesso formato di src/data/defaultAlertRules.json)
+          ALERT_RULES_JSON: ${{ secrets.ALERT_RULES_JSON }}
           SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
         run: node scripts/monitor-providers.mjs
 
@@ -53,6 +59,8 @@ jobs:
           if [[ -n "$(git status --porcelain public/data/)" ]]; then
             git add public/data/listings.json public/data/reminders.json
             git commit -m "chore(radar): hourly Puglia listings & price history sync"
+            # main può essere avanzato durante la scansione
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           else
             echo "No changes in public/data/ to commit."
