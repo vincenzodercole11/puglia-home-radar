@@ -13,3 +13,6 @@ android/local.properties
 ios/App/App/public
 ios/App/Pods
 .test-build
+
+# Annunci e reminder sono privati: stanno su Supabase
+public/data/
