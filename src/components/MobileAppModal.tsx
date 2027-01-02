@@ -14,6 +14,9 @@ import {
   sendLocalPwaNotification,
 } from '../utils/pwaPush';
 
+import { NotificationPrefs, SavedAlertRule } from '../types';
+import { NotificationPrefsPanel } from './NotificationPrefsPanel';
+
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
@@ -23,6 +26,11 @@ interface MobileAppModalProps {
   isOpen: boolean;
   installPrompt: BeforeInstallPromptEvent | null;
   isStandalone: boolean;
+  notificationPrefs: NotificationPrefs;
+  alertRules: SavedAlertRule[];
+  isCloudActive: boolean;
+  onChangeNotificationPrefs: (next: NotificationPrefs) => void;
+  onToggleAlertRule: (id: string) => void;
   lastHourlySyncLabel: string;
   onClose: () => void;
   onTriggerPwaInstall: () => Promise<void>;
@@ -33,6 +41,11 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
   isOpen,
   installPrompt,
   isStandalone,
+  notificationPrefs,
+  alertRules,
+  isCloudActive,
+  onChangeNotificationPrefs,
+  onToggleAlertRule,
   lastHourlySyncLabel,
   onClose,
   onTriggerPwaInstall,
@@ -58,6 +71,8 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
     setPushPerm(res.permission);
     if (res.ok) {
       if (res.subscriptionJson) setPushSubJson(res.subscriptionJson);
+      // Un nuovo oggetto fa ripartire il salvataggio cloud, che include il dispositivo appena registrato
+      onChangeNotificationPrefs({ ...notificationPrefs, enabled: true });
       setPushMsg('✅ Notifiche Push attivate sul dispositivo! Ti abbiamo inviato una notifica di prova.');
     } else {
       setPushMsg(res.error || 'Impossibile attivare le notifiche');
@@ -191,6 +206,14 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
               </p>
             )}
           </div>
+
+          <NotificationPrefsPanel
+            prefs={notificationPrefs}
+            rules={alertRules}
+            isCloudActive={isCloudActive}
+            onChange={onChangeNotificationPrefs}
+            onToggleRule={onToggleAlertRule}
+          />
 
           {/* PWA Fullscreen Installation */}
           <div className="space-y-3 rounded-2xl border border-emerald-500/40 bg-slate-950 p-4">

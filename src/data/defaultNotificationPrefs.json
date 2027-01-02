@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "drops": true,
+  "newListings": true,
+  "reminders": true,
+  "digest": true,
+  "minDropPct": 0,
+  "categories": []
+}

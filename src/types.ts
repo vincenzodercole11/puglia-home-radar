@@ -278,6 +278,19 @@ export interface RadarUserProfile {
   createdAt: string;
 }
 
+export interface NotificationPrefs {
+  /** Interruttore generale delle notifiche push */
+  enabled: boolean;
+  drops: boolean;
+  newListings: boolean;
+  reminders: boolean;
+  digest: boolean;
+  /** Ribasso minimo da notificare; 0 = tutti */
+  minDropPct: number;
+  /** Tipi di immobile per ribassi e nuovi annunci; vuoto = tutti */
+  categories: PropertyCategory[];
+}
+
 export interface UserWorkspaceSnapshot {
   favorites: string[];
   userMetaMap: Record<string, ListingUserMeta>;
@@ -285,5 +298,6 @@ export interface UserWorkspaceSnapshot {
   reminders: TelegramReminder[];
   alertRules: SavedAlertRule[];
   telegramCfg: TelegramConfig;
+  notificationPrefs?: NotificationPrefs;
   updatedAt: string;
 }

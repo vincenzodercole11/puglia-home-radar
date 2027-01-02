@@ -37,6 +37,7 @@ import {
   nextDueAt,
   parseCasaPage,
   parseSubitoPages,
+  pushFilter,
   reconcileListings,
   selectPresenceChecks,
 } from './lib/radar-core.mjs';
@@ -48,6 +49,8 @@ const LISTINGS_PATH = path.join(ROOT, 'public', 'data', 'listings.json');
 const REMINDERS_PATH = path.join(ROOT, 'public', 'data', 'reminders.json');
 
 const DEFAULT_RULES_PATH = path.join(ROOT, 'src', 'data', 'defaultAlertRules.json');
+
+const SUPABASE_PUBLIC_PATH = path.join(ROOT, 'src', 'data', 'supabasePublic.json');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const SKIP_HARVEST = process.argv.includes('--skip-harvest');
@@ -151,10 +154,57 @@ async function pushTo(sub, payload) {
   }
 }
 
-async function sendWebPush(payload) {
-  const results = [];
-  for (const sub of channelSubscriptions()) results.push(await pushTo(sub, payload));
-  return results.some(Boolean);
+/** Preferenze scelte nell'app per il dispositivo; null se non è collegato a un profilo cloud. */
+async function loadPushSettings(endpoint) {
+  const pub = JSON.parse(await fs.readFile(SUPABASE_PUBLIC_PATH, 'utf8'));
+  const url = (process.env.SUPABASE_URL || pub.url).trim().replace(/\/$/, '');
+  const key = (process.env.SUPABASE_ANON_KEY || pub.publishableKey).trim();
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const resp = await fetch(`${url}/rest/v1/rpc/radar_push_settings`, {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_endpoint: endpoint }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } catch (err) {
+      console.warn(`  [web-push] Preferenze non lette (tentativo ${attempt}):`, err.message);
+      await sleep(attempt * 2000);
+    }
+  }
+  return null;
+}
+
+async function loadDevices(defaultRules) {
+  const devices = [];
+  for (const sub of channelSubscriptions()) {
+    const settings = await loadPushSettings(sub.endpoint);
+    console.log(
+      `  [web-push] Dispositivo ${devices.length + 1}: ${
+        settings ? "preferenze lette dall'app" : 'preferenze predefinite'
+      }`
+    );
+    devices.push({
+      sub,
+      accepts: pushFilter({ prefs: settings?.prefs, rules: settings?.rules || defaultRules }),
+    });
+  }
+  return devices;
+}
+
+/**
+ * Invia ai dispositivi che accettano questo tipo di notifica. Restituisce true anche se
+ * qualcuno l'ha disattivata: è una scelta, non un invio fallito da ritentare.
+ */
+async function pushToDevices(devices, type, payload) {
+  let handled = false;
+  for (const { sub, accepts } of devices) {
+    if (!accepts[type]) handled = true;
+    else if (await pushTo(sub, payload)) handled = true;
+  }
+  return handled;
 }
 
 /** Invia un messaggio e restituisce true solo se Telegram lo ha accettato. */
@@ -268,24 +318,27 @@ async function main() {
   }
 
   const profiles = await loadCloudProfiles();
-  const devices = channelSubscriptions().length;
-  console.log(`  [web-push] Dispositivi configurati: ${devices}`);
-  if (WEB_PUSH_SUBSCRIPTIONS_RAW && devices === 0) {
+  // Se il proprietario del canale ha un profilo cloud valgono le regole salvate nell'app
+  const owner = CHAT_ID && profiles.find((u) => u.chatId === CHAT_ID);
+  const channelRules = owner ? owner.rules : await loadChannelRules();
+  const devices = await loadDevices(channelRules);
+  console.log(`  [web-push] Dispositivi configurati: ${devices.length}`);
+  if (WEB_PUSH_SUBSCRIPTIONS_RAW && devices.length === 0) {
     console.warn('::warning::WEB_PUSH_SUBSCRIPTIONS non è leggibile: incolla il token completo, da [{ a }]');
   }
 
   for (const drop of drops) {
     await sendTelegram(formatDropMessage(drop));
-    await sendWebPush(dropPush(drop));
+    for (const { sub, accepts } of devices) {
+      if (accepts.drop(drop.item, dropPctOf(drop))) await pushTo(sub, dropPush(drop));
+    }
   }
 
-  // Se il proprietario del canale ha un profilo cloud valgono le regole salvate nell'app
-  const owner = CHAT_ID && profiles.find((u) => u.chatId === CHAT_ID);
-  const channelRules = owner ? owner.rules : await loadChannelRules();
   const channelNew = added.filter((l) => matchesAnyRule(l, channelRules, { type: 'new' }));
-  if (channelNew.length > 0) {
-    await sendTelegram(formatNewListingsMessage(channelNew));
-    await sendWebPush(newListingsPush(channelNew));
+  if (channelNew.length > 0) await sendTelegram(formatNewListingsMessage(channelNew));
+  for (const { sub, accepts } of devices) {
+    const wanted = added.filter(accepts.newListing);
+    if (wanted.length > 0) await pushTo(sub, newListingsPush(wanted));
   }
 
   await dispatchProfileAlerts(profiles, drops, added);
@@ -298,7 +351,7 @@ async function main() {
 
     let delivered;
     if (rem.kind === 'report_periodico') {
-      delivered = await sendDigestReport(activeListings);
+      delivered = await sendDigestReport(activeListings, devices);
     } else {
       const linked = listings.find((l) => l.id === rem.listingId);
       const bestUrl = linked?.providers?.slice().sort((a, b) => a.price - b.price)[0]?.url;
@@ -316,7 +369,7 @@ async function main() {
           .filter(Boolean)
           .join('\n')
       );
-      const viaPush = await sendWebPush({
+      const viaPush = await pushToDevices(devices, 'reminders', {
         title: `⏰ Reminder Puglia Radar`,
         body: `${rem.title}${rem.municipality ? ` · ${rem.municipality}` : ''}`,
         listingId: rem.listingId || '',
@@ -334,7 +387,7 @@ async function main() {
     remindersChanged = true;
   }
 
-  if (SEND_DIGEST) await sendDigestReport(activeListings);
+  if (SEND_DIGEST) await sendDigestReport(activeListings, devices);
 
   const listingsChanged = JSON.stringify(listings) !== JSON.stringify(existing);
   if (!DRY_RUN) {
@@ -353,7 +406,7 @@ async function main() {
   );
 }
 
-async function sendDigestReport(listings) {
+async function sendDigestReport(listings, devices) {
   const byProv = listings.reduce((acc, l) => {
     acc[l.province] = (acc[l.province] || 0) + 1;
     return acc;
@@ -394,7 +447,7 @@ async function sendDigestReport(listings) {
   );
   let viaPush = false;
   if (bestValue[0]) {
-    viaPush = await sendWebPush({
+    viaPush = await pushToDevices(devices, 'digest', {
       title: `📊 Digest Puglia Radar (${listings.length} annunci attivi)`,
       body: `Top occasione: ${bestValue[0].municipality} a ${formatEur(bestValue[0].currentPrice)} (${formatEur(bestValue[0].eurSqm)}/mq)`,
       listingId: bestValue[0].id,
@@ -420,6 +473,7 @@ async function loadCloudProfiles() {
       rules: Array.isArray(u.app_state?.alertRules) ? u.app_state.alertRules : [],
       chatId: String(u.telegram_chat_id || u.app_state?.telegramCfg?.chatId || '').trim(),
       push: u.push_subscription?.endpoint ? u.push_subscription : null,
+      accepts: pushFilter({ prefs: u.app_state?.notificationPrefs, rules: u.app_state?.alertRules }),
     }));
   } catch (err) {
     console.warn('[Supabase] Profili non caricati:', err.message);
@@ -436,17 +490,19 @@ async function dispatchProfileAlerts(profiles, drops, added) {
     const push = user.push && !channelEndpoints.has(user.push.endpoint) ? user.push : null;
 
     for (const drop of drops) {
-      const event = { type: 'drop', dropPct: dropPctOf(drop) };
-      if (!matchesAnyRule(drop.item, user.rules, event)) continue;
-      if (chatId) await telegramTo(BOT_TOKEN, chatId, formatDropMessage(drop, `Alert per ${user.name}`));
-      if (push) await pushTo(push, dropPush(drop));
+      const dropPct = dropPctOf(drop);
+      if (chatId && matchesAnyRule(drop.item, user.rules, { type: 'drop', dropPct })) {
+        await telegramTo(BOT_TOKEN, chatId, formatDropMessage(drop, `Alert per ${user.name}`));
+      }
+      if (push && user.accepts.drop(drop.item, dropPct)) await pushTo(push, dropPush(drop));
     }
 
     const matching = added.filter((l) => matchesAnyRule(l, user.rules, { type: 'new' }));
-    if (matching.length > 0) {
-      if (chatId) await telegramTo(BOT_TOKEN, chatId, formatNewListingsMessage(matching));
-      if (push) await pushTo(push, newListingsPush(matching));
+    if (chatId && matching.length > 0) {
+      await telegramTo(BOT_TOKEN, chatId, formatNewListingsMessage(matching));
     }
+    const wanted = added.filter(user.accepts.newListing);
+    if (push && wanted.length > 0) await pushTo(push, newListingsPush(wanted));
   }
 }
 
