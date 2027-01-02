@@ -26,6 +26,7 @@ import {
 } from '../data/taxonomy';
 import { CrmStage, EnrichedListing, ListingUserMeta } from '../types';
 import { formatDateIt, formatEur, formatRentSqm } from '../utils/alertEngine';
+import { isActiveListing } from '../utils/listingMerge';
 import { handleExternalLinkClick, normalizeExternalUrl } from '../utils/openExternal';
 import {
   calculateDetailedSimulation,
@@ -198,6 +199,12 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
               ) : (
                 <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   🏢 Con Agenzia
+                </span>
+              )}
+              {!isActiveListing(listing) && (
+                <span className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                  {listing.status === 'removed' ? 'Annuncio rimosso' : 'Non più rilevato'}
+                  {listing.lastSeenAt ? ` · visto il ${formatDateIt(listing.lastSeenAt)}` : ''}
                 </span>
               )}
               {currentMeta.stage !== 'none' && (

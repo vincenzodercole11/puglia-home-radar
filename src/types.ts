@@ -122,6 +122,12 @@ export interface PropertyListing {
   priceHistory: PricePoint[];
   description: string;
   isBackOnMarket?: boolean;
+  /** Assente = attivo. 'removed': pagina eliminata; 'not_seen': non più trovato sui portali */
+  status?: 'active' | 'not_seen' | 'removed';
+  lastSeenAt?: string; // ISO string
+  firstSeenAt?: string; // ISO string
+  /** Solo modifiche locali: prezzo live nel momento in cui si è registrato un prezzo a mano */
+  livePriceAtEdit?: number;
   isCustomWatchlist?: boolean;
   imageUrl?: string;
   notes?: string;
@@ -151,6 +157,8 @@ export interface EnrichedListing extends PropertyListing {
   dropRecentEur: number;
   dropRecentPct: number;
   vsZoneAvgPct: number;
+  /** Come vsZoneAvgPct, ma con i lavori stimati inclusi nel prezzo */
+  vsZoneAllInPct: number;
   providerSpreadEur: number;
   daysOnMarket: number;
   alerts: ComputedAlert[];
@@ -227,6 +235,7 @@ export interface FilterState {
   alertFilters: AlertType[];
   crmStage: CrmStage | 'all' | 'active_pipeline';
   hideDiscarded: boolean;
+  showUnlisted: boolean;
   minPrice: number | '';
   maxPrice: number | '';
   maxEurSqm: number | '';

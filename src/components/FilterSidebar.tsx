@@ -207,6 +207,15 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               <Star className="h-3.5 w-3.5" /> ({favoritesCount})
             </button>
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-400">
+            <input
+              type="checkbox"
+              checked={filters.showUnlisted}
+              onChange={(e) => update('showUnlisted', e.target.checked)}
+              className="rounded border-slate-700"
+            />
+            Mostra anche annunci non più rilevati
+          </label>
 
           {/* Seller Type Filter: Tutti vs Senza Agenzia (Privato 0% Comm.) vs Con Agenzia */}
           <div className="space-y-1.5 pt-0.5">

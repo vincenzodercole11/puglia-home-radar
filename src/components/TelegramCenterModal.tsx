@@ -570,7 +570,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                   2. Cron 24/7 su GitHub Actions (Senza Server)
                 </h3>
                 <p className="text-[11px] leading-relaxed text-slate-400">
-                  Il repository include il workflow <code>.github/workflows/monitor-and-telegram.yml</code> che gira automaticamente ogni 4 ore su GitHub, controlla variazioni di prezzo e reminder in scadenza e invia gli alert su Telegram anche a PC spento.
+                  Il repository include il workflow <code>.github/workflows/monitor-and-telegram.yml</code> che gira automaticamente ogni ora su GitHub, controlla nuovi annunci, variazioni di prezzo e reminder in scadenza e invia gli alert su Telegram anche a PC spento.
                   Aggiungi nei <strong>Repository Secrets</strong> su GitHub:
                   <code className="ml-1 text-amber-300">TELEGRAM_BOT_TOKEN</code> e{' '}
                   <code className="text-amber-300">TELEGRAM_CHAT_ID</code>.
@@ -580,6 +580,9 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                   <div className="mb-2 font-semibold text-slate-300">
                     Sync Diretto dalla Web App al Repo GitHub (Opzionale)
                   </div>
+                  <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
+                    Token GitHub e Bot Token restano solo su questo dispositivo e non vengono salvati nel cloud. Se il repository è pubblico, note e prezzi obiettivo dei reminder non vengono inviati.
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
