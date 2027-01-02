@@ -35,6 +35,7 @@ import {
   loadActiveProfileId,
   loadProfilesRegistry,
   loadWorkspaceForProfile,
+  mergeLocalSecrets,
   pickAvatarColor,
   pullCloudUserWorkspace,
   pushCloudUserWorkspace,
@@ -74,8 +75,11 @@ import {
 } from './types';
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
+import { isActiveListing, mergeListings } from './utils/listingMerge';
 import { sendLocalPwaNotification } from './utils/pwaPush';
+import { advanceReminder } from './utils/reminders';
 import {
+  BELOW_ZONE_THRESHOLD_PCT,
   detectProviderFromUrl,
   enrichListing,
   filterAndSortListings,
@@ -85,11 +89,12 @@ import {
   inferMunicipalityFromText,
 } from './utils/alertEngine';
 import {
+  escapeHtml,
   formatDigestTelegramHtml,
   formatListingTelegramHtml,
   formatReminderTelegramHtml,
   sendTelegramMessage,
-  syncFileToGitHubRepo,
+  syncWorkspaceToGitHub,
 } from './utils/telegram';
 
 const INITIAL_FILTERS: FilterState = {
@@ -107,6 +112,7 @@ const INITIAL_FILTERS: FilterState = {
   alertFilters: [],
   crmStage: 'all',
   hideDiscarded: true,
+  showUnlisted: false,
   minPrice: '',
   maxPrice: '',
   maxEurSqm: '',
@@ -339,7 +345,7 @@ export function App() {
       }
 
       if (announceRefresh) {
-        notifyToast(`🔄 Annunci sincronizzati (${data.length} offerte attive)!`);
+        notifyToast(`🔄 Annunci sincronizzati (${data.filter(isActiveListing).length} offerte attive)!`);
       }
     };
 
@@ -525,7 +531,10 @@ export function App() {
         'Utente Cloud';
       const metaRole =
         remote?.profileMeta?.role ||
-        ((user.user_metadata?.role as UserRole | undefined) ?? 'standard');
+        // I metadati li scrive l'utente in registrazione: non possono assegnare il ruolo admin
+        (['partner', 'viewer'].includes(user.user_metadata?.role)
+          ? (user.user_metadata.role as UserRole)
+          : 'standard');
 
       const cloudProfile: RadarUserProfile = {
         id: cloudProfileId,
@@ -545,7 +554,10 @@ export function App() {
       });
 
       const localWs = loadWorkspaceForProfile(cloudProfileId);
-      const targetWs = remote?.workspace || localWs;
+      // I token restano sul dispositivo: dal cloud arriva tutto il resto
+      const targetWs = remote?.workspace
+        ? mergeLocalSecrets(remote.workspace, localWs)
+        : localWs;
       saveWorkspaceForProfile(cloudProfileId, targetWs);
       setActiveProfileId(cloudProfileId);
       saveActiveProfileId(cloudProfileId);
@@ -619,13 +631,11 @@ export function App() {
     telegramCfg,
   ]);
 
-  // Merge base + custom listings (custom overrides by id if edited)
-  const allRawListings = useMemo(() => {
-    const map = new Map<string, PropertyListing>();
-    baseListings.forEach((l) => map.set(l.id, l));
-    customListings.forEach((l) => map.set(l.id, l));
-    return Array.from(map.values());
-  }, [baseListings, customListings]);
+  // Annunci live + aggiunte e modifiche locali
+  const allRawListings = useMemo(
+    () => mergeListings(baseListings, customListings),
+    [baseListings, customListings]
+  );
 
   const enrichedListings = useMemo(
     () => allRawListings.map((l) => enrichListing(l)),
@@ -678,7 +688,7 @@ export function App() {
     const lines = items.map((it, idx) => {
       const fin = computeQuickFinancials(it);
       const url = it.providers[0]?.url || '#';
-      return `${idx + 1}. <b>${it.municipality} (${it.province})</b> — <a href="${url}">${it.title}</a>\n   💶 <b>${formatEur(it.currentPrice)}</b> (${formatEur(it.pricePerSqm)}/mq) · 🔑 Affitto zona <b>${formatRentSqm(it.zoneRentEurSqmMonth)}/m</b> (~${formatEur(it.estimatedMonthlyRentEur)}/m) · Mutuo ~${formatEur(fin.monthlyMortgageEur)}/m · ROI B&B <b>${fin.estimatedNetYieldPct}%</b> · Score <b>${it.dealScore}</b>`;
+      return `${idx + 1}. <b>${it.municipality} (${it.province})</b> — <a href="${url}">${escapeHtml(it.title)}</a>\n   💶 <b>${formatEur(it.currentPrice)}</b> (${formatEur(it.pricePerSqm)}/mq) · 🔑 Affitto zona <b>${formatRentSqm(it.zoneRentEurSqmMonth)}/m</b> (~${formatEur(it.estimatedMonthlyRentEur)}/m) · Mutuo ~${formatEur(fin.monthlyMortgageEur)}/m · ROI B&B <b>${fin.estimatedNetYieldPct}%</b> · Score <b>${it.dealScore}</b>`;
     });
     const res = await sendTelegramMessage(
       telegramCfg.botToken,
@@ -745,12 +755,14 @@ export function App() {
               telegramCfg.botToken,
               telegramCfg.chatId,
               formatReminderTelegramHtml(rem, linked)
-            ).catch(() => {});
+            ).then((res) => {
+              if (!res.ok) notifyToast(`Reminder non inviato su Telegram: ${res.error}`);
+            });
           }
 
           setReminders((prev) =>
             prev.map((r) =>
-              r.id === rem.id ? { ...r, sent: true, lastSentAt: new Date().toISOString() } : r
+              r.id === rem.id ? advanceReminder(r) : r
             )
           );
           notifyToast(`⏰ Reminder scattato: ${rem.title}`);
@@ -774,7 +786,7 @@ export function App() {
         l.macroArea === 'salento_adriatico_lecce' ||
         l.macroArea === 'salento_ionico_leuca'
     ).length;
-    const belowAvgCount = filteredListings.filter((l) => l.vsZoneAvgPct <= -18).length;
+    const belowAvgCount = filteredListings.filter((l) => l.vsZoneAllInPct <= BELOW_ZONE_THRESHOLD_PCT).length;
     const withDrop = filteredListings.filter((l) => l.dropFromInitialPct > 0);
     const arbitrageCount = filteredListings.filter((l) => l.providerSpreadEur >= 4000).length;
     return {
@@ -812,6 +824,8 @@ export function App() {
       ...target,
       previousPrice: target.currentPrice,
       currentPrice: newPrice,
+      livePriceAtEdit:
+        baseListings.find((l) => l.id === listingId)?.currentPrice ?? target.currentPrice,
       lastPriceChangeDate: today,
       providers: updatedProviders,
       priceHistory: [
@@ -853,6 +867,8 @@ export function App() {
     const updated: PropertyListing = {
       ...target,
       currentPrice: Math.min(target.currentPrice, price),
+      livePriceAtEdit:
+        baseListings.find((l) => l.id === listingId)?.currentPrice ?? target.currentPrice,
       providers: [
         ...target.providers,
         { provider, url, price, agencyName, lastChecked: new Date().toISOString() },
@@ -938,7 +954,7 @@ export function App() {
     const res = await sendTelegramMessage(
       telegramCfg.botToken,
       telegramCfg.chatId,
-      formatDigestTelegramHtml(filteredListings)
+      formatDigestTelegramHtml(filteredListings.filter(isActiveListing))
     );
     if (res.ok) notifyToast('📊 Digest BAT & Salento inviato su Telegram!');
     else notifyToast(`Errore Telegram: ${res.error}`);
@@ -949,26 +965,17 @@ export function App() {
       notifyToast('🔒 Solo un profilo Admin può sincronizzare file sul repository GitHub.');
       return;
     }
-    const r1 = await syncFileToGitHubRepo(
+    const res = await syncWorkspaceToGitHub(
       telegramCfg,
-      'public/data/reminders.json',
       reminders,
-      'chore(radar): sync telegram reminders from web UI'
+      customListings.filter((l) => l.isCustomWatchlist)
     );
-    if (!r1.ok) {
-      notifyToast(`Errore sync GitHub: ${r1.error}`);
-      return;
-    }
-    const r2 = await syncFileToGitHubRepo(
-      telegramCfg,
-      'public/data/listings.json',
-      allRawListings,
-      'chore(radar): sync monitored listings from web UI'
-    );
-    if (r2.ok) {
-      notifyToast('☁️ Annunci e Reminder sincronizzati sul repository GitHub!');
+    if (!res.ok) {
+      notifyToast(`Errore sync GitHub: ${res.error}`);
+    } else if (res.redacted) {
+      notifyToast('☁️ Sincronizzato. Il repository è pubblico: note e prezzi obiettivo restano sul dispositivo.');
     } else {
-      notifyToast(`Errore sync annunci: ${r2.error}`);
+      notifyToast('☁️ Annunci e Reminder sincronizzati sul repository GitHub!');
     }
   };
 
@@ -1476,6 +1483,11 @@ export function App() {
                               {PROPERTY_CATEGORIES[item.category].icon}{' '}
                               {PROPERTY_CATEGORIES[item.category].label.split('/')[0]}
                             </span>
+                            {!isActiveListing(item) && (
+                              <span className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                                {item.status === 'removed' ? 'Rimosso' : 'Non più rilevato'}
+                              </span>
+                            )}
                             {item.sellerType === 'private' ? (
                               <span className="rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                                 👤 Privato · 0% Agenzia

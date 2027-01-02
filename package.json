@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=.test-build --log-level=warning && node --test .test-build/*.mjs",
     "monitor": "node scripts/monitor-providers.mjs",
     "monitor:dry": "node scripts/monitor-providers.mjs --dry-run"
   },

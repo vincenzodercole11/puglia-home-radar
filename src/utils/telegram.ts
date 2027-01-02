@@ -1,5 +1,5 @@
 import { PROVIDERS, REMINDER_KINDS } from '../data/taxonomy';
-import { EnrichedListing, TelegramConfig, TelegramReminder } from '../types';
+import { EnrichedListing, PropertyListing, TelegramConfig, TelegramReminder } from '../types';
 import { formatDateIt, formatEur, formatRentSqm } from './alertEngine';
 
 export async function sendTelegramMessage(
@@ -178,12 +178,31 @@ export function formatDigestTelegramHtml(listings: EnrichedListing[]): string {
   ].join('\n');
 }
 
-export async function syncFileToGitHubRepo(
+/** Il repo del radar è pubblico: le informazioni di trattativa non devono finirci. */
+export function redactReminder(rem: TelegramReminder): TelegramReminder {
+  const { notes: _notes, targetPrice: _targetPrice, ...rest } = rem;
+  return rest;
+}
+
+/**
+ * Aggiunge gli annunci inseriti a mano al file live senza toccare quelli raccolti dal cron,
+ * che è l'unico a tenerne lo storico.
+ */
+export function mergeIntoRemoteListings(
+  remote: PropertyListing[],
+  custom: PropertyListing[]
+): PropertyListing[] {
+  const harvestedIds = new Set(remote.filter((l) => !l.isCustomWatchlist).map((l) => l.id));
+  const added = custom.filter((l) => !harvestedIds.has(l.id));
+  const addedIds = new Set(added.map((l) => l.id));
+  return [...added, ...remote.filter((l) => !addedIds.has(l.id))];
+}
+
+export async function syncWorkspaceToGitHub(
   config: TelegramConfig,
-  repoFilePath: string,
-  jsonContent: unknown,
-  commitMessage: string
-): Promise<{ ok: boolean; error?: string }> {
+  reminders: TelegramReminder[],
+  customListings: PropertyListing[]
+): Promise<{ ok: boolean; error?: string; redacted?: boolean }> {
   const { githubOwner, githubRepo, githubPat } = config;
   if (!githubOwner || !githubRepo || !githubPat) {
     return {
@@ -192,37 +211,46 @@ export async function syncFileToGitHubRepo(
     };
   }
 
-  const apiUrl = `https://api.github.com/repos/${githubOwner.trim()}/${githubRepo.trim()}/contents/${repoFilePath}`;
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${githubPat.trim()}`,
-    'Content-Type': 'application/json',
+  const repoUrl = `https://api.github.com/repos/${githubOwner.trim()}/${githubRepo.trim()}`;
+  const request = async (url: string, init: RequestInit = {}, accept = 'application/vnd.github+json') => {
+    const resp = await fetch(url, {
+      cache: 'no-store',
+      ...init,
+      headers: { Accept: accept, Authorization: `Bearer ${githubPat.trim()}` },
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || `GitHub HTTP ${resp.status}`);
+    }
+    return resp.json();
+  };
+
+  const updateFile = async <T>(path: string, message: string, update: (remote: T) => T) => {
+    const url = `${repoUrl}/contents/${path}`;
+    // Lo sha va letto prima del contenuto: se il cron scrive nel frattempo GitHub rifiuta il salvataggio
+    const { sha } = await request(url);
+    const remote = (await request(url, {}, 'application/vnd.github.raw+json')) as T;
+    const json = JSON.stringify(update(remote), null, 2) + '\n';
+    await request(url, {
+      method: 'PUT',
+      body: JSON.stringify({ message, content: btoa(unescape(encodeURIComponent(json))), sha }),
+    });
   };
 
   try {
-    let sha: string | undefined;
-    const getResp = await fetch(apiUrl, { headers });
-    if (getResp.ok) {
-      const existing = await getResp.json();
-      sha = existing.sha;
-    }
-
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(jsonContent, null, 2))));
-    const putResp = await fetch(apiUrl, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({
-        message: commitMessage,
-        content: encoded,
-        ...(sha ? { sha } : {}),
-      }),
-    });
-
-    if (!putResp.ok) {
-      const errData = await putResp.json().catch(() => ({}));
-      return { ok: false, error: errData.message || `GitHub HTTP ${putResp.status}` };
-    }
-    return { ok: true };
+    const repo = await request(repoUrl);
+    const redacted = repo.private !== true;
+    await updateFile<TelegramReminder[]>(
+      'public/data/reminders.json',
+      'chore(radar): sync telegram reminders from web UI',
+      () => (redacted ? reminders.map(redactReminder) : reminders)
+    );
+    await updateFile<PropertyListing[]>(
+      'public/data/listings.json',
+      'chore(radar): sync custom listings from web UI',
+      (remote) => mergeIntoRemoteListings(remote, customListings)
+    );
+    return { ok: true, redacted };
   } catch (err) {
     return {
       ok: false,
@@ -231,7 +259,7 @@ export async function syncFileToGitHubRepo(
   }
 }
 
-function escapeHtml(str: string): string {
+export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

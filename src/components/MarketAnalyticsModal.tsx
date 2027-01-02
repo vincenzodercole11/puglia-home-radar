@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BarChart3, Download, Sparkles, TrendingDown, X } from 'lucide-react';
 import { MAP_PRESETS } from '../data/taxonomy';
 import { EnrichedListing, ListingUserMeta } from '../types';
-import { formatEur, formatRentSqm } from '../utils/alertEngine';
+import { BELOW_ZONE_THRESHOLD_PCT, formatEur, formatRentSqm } from '../utils/alertEngine';
 import { computeQuickFinancials, CRM_STAGES } from '../utils/financeEngine';
 
 interface MarketAnalyticsModalProps {
@@ -35,7 +35,7 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
     const avgLongTermYield = (
       listings.reduce((acc, l) => acc + l.grossLongTermYieldPct, 0) / listings.length
     ).toFixed(1);
-    const belowOmiCount = listings.filter((l) => l.vsZoneAvgPct <= -18).length;
+    const belowOmiCount = listings.filter((l) => l.vsZoneAllInPct <= BELOW_ZONE_THRESHOLD_PCT).length;
     const avgYield = (
       listings.reduce((acc, l) => acc + computeQuickFinancials(l).estimatedNetYieldPct, 0) /
       listings.length
