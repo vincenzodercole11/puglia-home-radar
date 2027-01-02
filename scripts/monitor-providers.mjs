@@ -33,6 +33,8 @@ import {
   formatNewListingsMessage,
   interpretAdPage,
   isActiveListing,
+  isScanDue,
+  lastScanAt,
   matchesAnyRule,
   nextDueAt,
   parseCasaPage,
@@ -54,6 +56,7 @@ const SUPABASE_PUBLIC_PATH = path.join(ROOT, 'src', 'data', 'supabasePublic.json
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const SKIP_HARVEST = process.argv.includes('--skip-harvest');
+const FORCE_SCAN = process.env.FORCE_SCAN === 'true' || process.argv.includes('--force-scan');
 const SEND_DIGEST = process.env.SEND_DIGEST === 'true' || process.argv.includes('--digest');
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
@@ -290,10 +293,6 @@ async function readJson(file, fallback) {
 }
 
 async function main() {
-  console.log(
-    `[Puglia Home Radar] Scansione di ${TARGET_TOWNS.length} comuni in 7 macrozone (dryRun=${DRY_RUN})...`
-  );
-
   const existing = await readJson(LISTINGS_PATH, []);
   const reminders = await readJson(REMINDERS_PATH, []);
   const now = new Date();
@@ -301,7 +300,14 @@ async function main() {
   let drops = [];
   let added = [];
 
-  if (!SKIP_HARVEST) {
+  const scan = !SKIP_HARVEST && (FORCE_SCAN || isScanDue(lastScanAt(existing), now));
+  console.log(
+    scan
+      ? `[Puglia Home Radar] Scansione di ${TARGET_TOWNS.length} comuni in 7 macrozone (dryRun=${DRY_RUN})...`
+      : '[Puglia Home Radar] Portali già letti in questa fascia: controllo solo i reminder'
+  );
+
+  if (scan) {
     const pages = (await mapInBatches(TARGET_TOWNS, 5, harvestTown)).flat();
     if (!pages.some((p) => p.ok)) {
       console.warn('::warning::Nessuna pagina leggibile: portali irraggiungibili o formato cambiato');

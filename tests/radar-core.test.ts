@@ -170,3 +170,17 @@ test('una regola può coprire più zone', () => {
   assert.equal(core.matchesRule(item, rule(['terra_di_bari', 'gargano_daunia']), { type: 'new' }), false);
   assert.equal(core.matchesRule(item, rule([]), { type: 'new' }), true);
 });
+
+test('scansione dei portali solo nelle fasce 8, 12, 16 e 20 italiane', () => {
+  const due = (last: string | null, now: string) => core.isScanDue(last, new Date(now));
+  // Inverno: le 8 italiane sono le 7 UTC
+  assert.equal(due('2027-01-01T19:12:00Z', '2027-01-02T06:12:00Z'), false);
+  assert.equal(due('2027-01-01T19:12:00Z', '2027-01-02T07:12:00Z'), true);
+  assert.equal(due('2027-01-02T07:12:00Z', '2027-01-02T10:59:00Z'), false);
+  assert.equal(due('2027-01-02T07:12:00Z', '2027-01-02T11:00:00Z'), true);
+  // Job in ritardo: la fascia non va persa
+  assert.equal(due('2027-01-02T11:12:00Z', '2027-01-02T17:40:00Z'), true);
+  // Estate: le 8 italiane sono le 6 UTC
+  assert.equal(due('2027-07-01T18:12:00Z', '2027-07-02T06:12:00Z'), true);
+  assert.equal(due(null, '2027-01-02T03:00:00Z'), true);
+});

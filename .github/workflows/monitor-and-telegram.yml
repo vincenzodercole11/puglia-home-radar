@@ -2,7 +2,7 @@ name: Hourly Puglia Listings Monitor · Web Push PWA & Telegram Alerts
 
 on:
   schedule:
-    # Runs EVERY HOUR at minute 12 (24 updates/day across all 7 Puglia Macrozones)
+    # Ogni ora per i reminder; i portali vengono letti solo nelle fasce delle 8, 12, 16 e 20 (ora italiana)
     - cron: "12 * * * *"
   workflow_dispatch:
     inputs:
@@ -14,6 +14,14 @@ on:
         options:
           - "true"
           - "false"
+      force_scan:
+        description: "Leggi i portali anche se in questa fascia è già stato fatto"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 permissions:
   contents: write
@@ -50,6 +58,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           # Opzionale: regole per i nuovi annunci sul canale Telegram (JSON, stesso formato di src/data/defaultAlertRules.json)
           ALERT_RULES_JSON: ${{ secrets.ALERT_RULES_JSON }}
+          FORCE_SCAN: ${{ github.event.inputs.force_scan || 'false' }}
           SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
         run: node scripts/monitor-providers.mjs
 
