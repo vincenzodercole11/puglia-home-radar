@@ -51,7 +51,8 @@ import {
   RemoteReleaseInfo,
 } from './utils/appUpdater';
 import { PugliaMap } from './components/PugliaMap';
-import { TelegramCenterModal } from './components/TelegramCenterModal';
+import { MobileMenu, MobileNav } from './components/MobileNav';
+import { TelegramCenterModal, TelegramTab } from './components/TelegramCenterModal';
 import {
   ALERT_TAXONOMY,
   MAP_PRESETS,
@@ -198,9 +199,11 @@ export function App() {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [mapFitTrigger, setMapFitTrigger] = useState<number>(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('map');
+  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
   const [showTelegramModal, setShowTelegramModal] = useState<boolean>(false);
+  const [telegramTab, setTelegramTab] = useState<TelegramTab>('reminders');
+  const [showMenu, setShowMenu] = useState<boolean>(false);
   const [reminderSeedListing, setReminderSeedListing] = useState<EnrichedListing | null>(null);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showAppModal, setShowAppModal] = useState<boolean>(false);
@@ -995,7 +998,7 @@ export function App() {
       telegramCfg.chatId,
       formatDigestTelegramHtml(filteredListings.filter(isActiveListing))
     );
-    if (res.ok) notifyToast('📊 Digest BAT & Salento inviato su Telegram!');
+    if (res.ok) notifyToast('📊 Digest inviato su Telegram!');
     else notifyToast(`Errore Telegram: ${res.error}`);
   };
 
@@ -1007,10 +1010,17 @@ export function App() {
     notifyToast(error ? `Errore: ${error}` : '☁️ Reminder e annunci manuali consegnati al monitor!');
   };
 
+  const openTelegram = (tab: TelegramTab) => {
+    setReminderSeedListing(null);
+    setTelegramTab(tab);
+    setShowTelegramModal(true);
+  };
+  const keyMissing = radarStatus === 'ok' && !hasMonitorKey;
+
   const pendingRemindersCount = reminders.filter((r) => !r.sent).length;
 
   return (
-    <div className="safe-app-shell flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="safe-app-shell flex h-dvh w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Top Navbar */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/95 px-4 py-2.5">
         <div className="flex items-center gap-3">
@@ -1021,19 +1031,17 @@ export function App() {
           />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-extrabold tracking-tight text-white sm:text-base">
+              <h1 className="text-base font-extrabold tracking-tight text-white">
                 Puglia Radar
               </h1>
-              <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                v1.0.12
-              </span>
               <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 md:inline">
                 7 Macrozone · FG · BT · BA · BR · TA · LE
               </span>
             </div>
             <p className="hidden text-[11px] text-slate-400 sm:block">
-              Sync Automatico Ogni Ora ({lastHourlySyncLabel}) · Notifiche Push PWA & Telegram
+              Portali letti 4 volte al giorno · ultima lettura {lastHourlySyncLabel}
             </p>
+            <p className="text-xs text-slate-400 sm:hidden">{filteredListings.length} annunci</p>
           </div>
         </div>
 
@@ -1075,53 +1083,6 @@ export function App() {
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          {/* Mobile View Toggle + Filters Button */}
-          <div className="flex items-center gap-1.5 lg:hidden">
-            <button
-              onClick={() => {
-                setSelectedId(null);
-                setShowMobileFilters(true);
-              }}
-              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${
-                activeFiltersCount > 0
-                  ? 'border-amber-500 bg-amber-500 text-slate-950'
-                  : 'border-slate-700 bg-slate-900 text-amber-300'
-              }`}
-              title="Apri Tassonomia e Filtri"
-            >
-              <Filter className="h-3.5 w-3.5" />
-              <span>Filtri{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
-            </button>
-            <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5">
-              <button
-                onClick={() => setMobileView('map')}
-                className={`rounded-lg px-2 py-1 text-xs ${
-                  mobileView === 'map' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-                }`}
-                title="Mappa a schermo intero"
-              >
-                <MapIcon className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => setMobileView('split')}
-                className={`rounded-lg px-2 py-1 text-xs ${
-                  mobileView === 'split' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-                }`}
-              >
-                Split
-              </button>
-              <button
-                onClick={() => setMobileView('list')}
-                className={`rounded-lg px-2 py-1 text-xs ${
-                  mobileView === 'list' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400'
-                }`}
-                title="Lista offerte"
-              >
-                <List className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
           <button
             onClick={() => setShowAuthModal(true)}
             className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition hover:brightness-110 ${
@@ -1130,10 +1091,11 @@ export function App() {
             title="Account, Login Multi-Dispositivo & Differenziazione Profili/Ruoli"
           >
             <UserCheck className="h-4 w-4" />
-            <span className="max-w-[92px] truncate">{activeProfile.displayName}</span>
+            <span className="max-w-[140px] truncate">{activeProfile.displayName}</span>
             {cloudUserEmail && <span className="text-[10px] text-emerald-300">☁️</span>}
           </button>
 
+          <div className="hidden items-center gap-2 lg:flex">
           <button
             onClick={() => setShowAnalyticsModal(true)}
             className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
@@ -1161,10 +1123,7 @@ export function App() {
           </button>
 
           <button
-            onClick={() => {
-              setReminderSeedListing(null);
-              setShowTelegramModal(true);
-            }}
+            onClick={() => openTelegram('reminders')}
             className="relative flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400"
           >
             <Send className="h-3.5 w-3.5" />
@@ -1175,6 +1134,7 @@ export function App() {
               </span>
             )}
           </button>
+          </div>
         </div>
       </header>
 
@@ -1227,30 +1187,25 @@ export function App() {
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => {
-                setMobileView('map');
-                setMapFitTrigger((n) => n + 1);
-              }}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 font-bold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-slate-800 lg:hidden"
-            >
-              🗺️ Mappa
-            </button>
-            <button
-              onClick={() => setMobileView('list')}
-              className="rounded-lg bg-amber-500 px-2.5 py-1 font-extrabold text-slate-950 hover:bg-amber-400 lg:hidden"
-            >
-              📋 Lista ({filteredListings.length})
-            </button>
-            <button
-              onClick={() => {
                 setFilters(INITIAL_FILTERS);
                 setSelectedId(null);
               }}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white"
             >
-              ✕ Reset
+              Azzera filtri
             </button>
           </div>
         </div>
+      )}
+
+      {keyMissing && (
+        <button
+          onClick={() => openTelegram('settings')}
+          className="flex shrink-0 items-center justify-between gap-3 bg-amber-500 px-4 py-2.5 text-left text-sm font-bold text-slate-950"
+        >
+          Gli annunci sono ancora pubblici: crea la chiave del monitor
+          <span className="shrink-0 rounded-lg bg-slate-950 px-3 py-1.5 text-amber-300">Crea</span>
+        </button>
       )}
 
       {/* Toast Notification */}
@@ -1276,7 +1231,7 @@ export function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-[1400] flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
+        <div className="fixed inset-x-4 bottom-20 z-[1400] lg:inset-x-auto lg:bottom-5 lg:right-5 flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
           <Bell className="h-4 w-4 text-amber-400" />
           {toast}
         </div>
@@ -1284,18 +1239,18 @@ export function App() {
 
       {/* Mobile Filters Slide-Over Drawer (with safe-app-shell so top bar is never behind phone status bar!) */}
       {showMobileFilters && (
-        <div className="safe-app-shell fixed inset-0 z-[1300] flex flex-col bg-slate-950/95 p-3 backdrop-blur-md lg:hidden">
-          <div className="mb-2 flex items-center justify-between px-1 pt-1">
-            <span className="text-sm font-bold text-white">Tassonomia & Filtri Puglia</span>
+        <div className="safe-app-shell fixed inset-0 z-[1300] flex flex-col bg-slate-950 lg:hidden">
+          <div className="flex items-center justify-between px-4 py-2">
+            <span className="text-lg font-bold text-white">Filtri</span>
             <button
               onClick={() => {
                 setShowMobileFilters(false);
                 setMapFitTrigger((n) => n + 1);
               }}
-              className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950"
+              aria-label="Chiudi filtri"
+              className="rounded-xl p-2.5 text-slate-300"
             >
-              <X className="h-3.5 w-3.5" />
-              Chiudi ({filteredListings.length})
+              <X className="h-6 w-6" />
             </button>
           </div>
           <div className="flex-1 overflow-hidden">
@@ -1337,7 +1292,7 @@ export function App() {
 
       {/* Floating Comparison Bar when 1..4 properties selected */}
       {compareIds.length > 0 && !showCompareModal && (
-        <div className="fixed bottom-4 left-1/2 z-[1250] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-violet-500/60 bg-slate-950/95 px-4 py-2.5 text-xs shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-20 left-1/2 z-[1180] flex w-max -translate-x-1/2 lg:bottom-4 items-center gap-2.5 rounded-2xl border border-violet-500/60 bg-slate-950/95 px-4 py-2.5 text-xs shadow-2xl backdrop-blur-md">
           <Scale className="h-4 w-4 text-violet-400" />
           <span className="font-bold text-white">
             {compareIds.length}/4 in Confronto
@@ -1360,7 +1315,7 @@ export function App() {
 
       {/* Unified Mobile Fullscreen Selected Listing Sheet (opens reliably from Map, Split, AND List!) */}
       {selectedListing && (
-        <div className="safe-app-shell fixed inset-0 z-[1250] flex flex-col bg-slate-950/95 p-2.5 backdrop-blur-md lg:hidden">
+        <div className="safe-app-shell fixed inset-0 z-[1250] flex flex-col bg-slate-950 lg:hidden">
           <ListingDetailDrawer
             listing={selectedListing}
             isFavorite={favorites.has(selectedListing.id)}
@@ -1382,9 +1337,7 @@ export function App() {
 
       {/* Main 3-Column Workspace */}
       <main
-        className={`grid flex-1 grid-cols-1 gap-3 overflow-hidden p-2.5 sm:p-3 lg:grid-cols-12 lg:grid-rows-1 ${
-          mobileView === 'split' ? 'grid-rows-2' : 'grid-rows-1'
-        }`}
+        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-3 overflow-hidden lg:grid-cols-12 lg:p-3"
       >
         {/* Left: Taxonomy & Filters Sidebar */}
         <div className="hidden h-full overflow-hidden lg:col-span-3 lg:block">
@@ -1436,7 +1389,6 @@ export function App() {
               setFilters(INITIAL_FILTERS);
               setSelectedId(null);
             }}
-            onSwitchToList={() => setMobileView('list')}
             onNotify={notifyToast}
           />
         </div>
@@ -1467,14 +1419,14 @@ export function App() {
               />
             </div>
           ) : null}
-          <div className={`flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/95 shadow-xl ${selectedListing ? 'lg:hidden' : ''}`}>
+          <div className={`flex h-full flex-col overflow-hidden bg-slate-900/95 lg:rounded-2xl lg:border lg:border-slate-800 lg:shadow-xl ${selectedListing ? 'lg:hidden' : ''}`}>
               {/* Feed Header & Sorting */}
-              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-bold text-white">
-                    Feed Offerte & Alert ({filteredListings.length})
+              <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+                <div className="shrink-0 lg:shrink">
+                  <h2 className="whitespace-nowrap text-sm font-bold text-white">
+                    Annunci ({filteredListings.length})
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="hidden text-[11px] text-slate-400 lg:block">
                     Clicca un immobile per storico prezzi e confronto portali
                   </p>
                 </div>
@@ -1486,7 +1438,7 @@ export function App() {
                       sortBy: e.target.value as FilterState['sortBy'],
                     })
                   }
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-500 focus:outline-none"
                 >
                   <option value="deal_score">Ordina: Deal Score</option>
                   <option value="yield_desc">Ordina: Maggior ROI B&B %</option>
@@ -1559,7 +1511,7 @@ export function App() {
                           </div>
 
                           <div className="flex items-center gap-1">
-                            <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                            <span className="whitespace-nowrap rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
                               Score {item.dealScore}
                             </span>
                             <button
@@ -1567,23 +1519,23 @@ export function App() {
                                 e.stopPropagation();
                                 handleToggleCompare(item.id);
                               }}
-                              className={`rounded p-1 ${
-                                isComp ? 'bg-violet-500/25 text-violet-300' : 'text-slate-600 hover:text-slate-300'
+                              className={`rounded p-2.5 lg:p-1 ${
+                                isComp ? 'bg-violet-500/25 text-violet-300' : 'text-slate-400 hover:text-slate-200'
                               }`}
                               title="Aggiungi al confronto"
                             >
-                              <Scale className="h-3.5 w-3.5" />
+                              <Scale className="h-5 w-5 lg:h-3.5 lg:w-3.5" />
                             </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 toggleFavorite(item.id);
                               }}
-                              className={`rounded p-1 ${
-                                isFav ? 'text-yellow-400' : 'text-slate-600 hover:text-slate-300'
+                              className={`rounded p-2.5 lg:p-1 ${
+                                isFav ? 'text-yellow-400' : 'text-slate-400 hover:text-slate-200'
                               }`}
                             >
-                              <Star className="h-3.5 w-3.5" fill={isFav ? 'currentColor' : 'none'} />
+                              <Star className="h-5 w-5 lg:h-3.5 lg:w-3.5" fill={isFav ? 'currentColor' : 'none'} />
                             </button>
                           </div>
                         </div>
@@ -1595,7 +1547,7 @@ export function App() {
                               src={item.imageUrl}
                               alt={item.title}
                               loading="lazy"
-                              className="h-14 w-20 shrink-0 rounded-lg border border-slate-800 object-cover"
+                              className="h-20 w-28 shrink-0 rounded-lg lg:h-14 lg:w-20 border border-slate-800 object-cover"
                             />
                           )}
                           <div className="min-w-0 flex-1">
@@ -1634,14 +1586,14 @@ export function App() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setReminderSeedListing(item);
                                 setShowTelegramModal(true);
                               }}
-                              className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-amber-300 hover:border-amber-500/50 hover:bg-slate-800"
+                              className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-amber-300 lg:p-1.5 hover:border-amber-500/50 hover:bg-slate-800"
                               title="Crea Reminder Telegram su questo immobile"
                             >
                               <CalendarClock className="h-3.5 w-3.5" />
@@ -1652,7 +1604,7 @@ export function App() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => handleExternalLinkClick(e, bestProvider.url)}
-                                className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${PROVIDERS[bestProvider.provider].badgeClass}`}
+                                className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-3 py-2.5 text-[11px] font-bold lg:px-2.5 lg:py-1.5 ${PROVIDERS[bestProvider.provider].badgeClass}`}
                               >
                                 Apri {PROVIDERS[bestProvider.provider].short}
                                 <ExternalLink className="h-3 w-3" />
@@ -1683,10 +1635,45 @@ export function App() {
         </div>
       </main>
 
+      <MobileNav
+        view={mobileView}
+        menuOpen={showMenu}
+        activeFilters={activeFiltersCount}
+        needsAttention={keyMissing}
+        onMap={() => setMobileView('map')}
+        onList={() => setMobileView('list')}
+        onFilters={() => {
+          setSelectedId(null);
+          setShowMobileFilters(true);
+        }}
+        onNotifications={() => setShowAppModal(true)}
+        onMenu={() => setShowMenu(true)}
+      />
+      {showMenu && (
+        <MobileMenu
+          accountLabel={activeProfile.displayName}
+          isCloud={Boolean(cloudUserEmail)}
+          lastSync={lastHourlySyncLabel}
+          pendingReminders={pendingRemindersCount}
+          rulesCount={alertRules.length}
+          showKey={radarStatus === 'ok'}
+          keyMissing={keyMissing}
+          onClose={() => setShowMenu(false)}
+          onAccount={() => setShowAuthModal(true)}
+          onAdd={() => setShowAddModal(true)}
+          onReminders={() => openTelegram('reminders')}
+          onRules={() => openTelegram('rules')}
+          onAnalytics={() => setShowAnalyticsModal(true)}
+          onTelegram={() => openTelegram('settings')}
+          onRefresh={() => loadLiveListings(true)}
+        />
+      )}
+
       {/* Modals */}
       <TelegramCenterModal
         isOpen={showTelegramModal}
         initialListing={reminderSeedListing}
+        initialTab={telegramTab}
         reminders={reminders}
         alertRules={alertRules}
         config={telegramCfg}
@@ -1867,7 +1854,6 @@ export function App() {
             notifyToast('📲 App Puglia Radar installata!');
           }
         }}
-        onRefreshListingsNow={() => loadLiveListings(true)}
       />
     </div>
   );

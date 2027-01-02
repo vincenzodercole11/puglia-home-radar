@@ -93,7 +93,7 @@ export async function enableAndSubscribePwaPush(): Promise<{
 
     await sendLocalPwaNotification(
       '🔔 Puglia Radar · Notifiche Attive!',
-      'Riceverai qui avvisi sui ribassi di prezzo, nuovi affari orari e reminder in scadenza.'
+      'Riceverai qui avvisi sui ribassi di prezzo, nuovi annunci e reminder in scadenza.'
     );
 
     return { ok: true, permission, subscriptionJson };

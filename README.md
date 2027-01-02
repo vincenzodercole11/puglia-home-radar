@@ -39,7 +39,7 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
    - Il workflow `.github/workflows/deploy-pages.yml` pubblicherà automaticamente il sito ad ogni push su `main` all'indirizzo `https://<tuo-utente>.github.io/puglia-home-radar/`.
 4. Per attivare i **Reminder e Alert Telegram 24/7 a PC spento**, vai in **Settings → Secrets and variables → Actions → New repository secret** e aggiungi:
    - `TELEGRAM_BOT_TOKEN`: il token ottenuto da `@BotFather`
-   - `TELEGRAM_CHAT_ID`: il tuo Chat ID (puoi rilevarlo in 1 click dalla tab *Bot Token & Monitor* del sito!)
+   - `TELEGRAM_CHAT_ID`: il tuo Chat ID (puoi rilevarlo in 1 click dalla tab *Collegamenti* del sito!)
 
 ## Come funziona il monitoraggio orario
 
@@ -48,8 +48,8 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
 - Su Telegram arrivano i **ribassi** e i **nuovi annunci** che rispettano le regole di alert: quelle salvate nell'app se il proprietario del canale ha un profilo cloud, altrimenti il secret `ALERT_RULES_JSON`, altrimenti `src/data/defaultAlertRules.json`.
 
 - I portali vengono letti quattro volte al giorno (fasce delle 8, 12, 16 e 20, ora italiana); i reminder si controllano ogni ora.
-- Annunci e reminder stanno in un **archivio privato su Supabase**, leggibile solo dal proprietario. Il monitor ci accede con il secret `RADAR_MONITOR_KEY`, che si crea nell'app da **Telegram & Reminder → Bot Token & Monitor**.
-- Le **notifiche push** seguono le scelte fatte nell'app (pulsante smartphone): tipo di notifica, ribasso minimo, tipo di immobile e zone. Il monitor le legge dal profilo cloud collegato al dispositivo; senza profilo usa quelle predefinite.
+- Annunci e reminder stanno in un **archivio privato su Supabase**, leggibile solo dal proprietario. Il monitor ci accede con il secret `RADAR_MONITOR_KEY`, che si crea nell'app da **Menu → Telegram e chiave del monitor**.
+- Le **notifiche push** seguono le scelte fatte nell'app (scheda Notifiche): tipo di notifica, ribasso minimo, tipo di immobile e zone. Il monitor le legge dal profilo cloud collegato al dispositivo; senza profilo usa quelle predefinite.
 
 ## Cloud Supabase (opzionale)
 

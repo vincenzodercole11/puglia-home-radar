@@ -143,7 +143,7 @@ export const NotificationPrefsPanel: React.FC<Props> = ({
         <div className="font-semibold text-slate-100">Zone per i nuovi annunci</div>
         <p className="text-[11px] text-slate-400">
           {rules.some((r) => r.active)
-            ? 'Per aggiungerne una, imposta i filtri e tocca "Salva Filtro come Alert Telegram".'
+            ? 'Per aggiungerne una, imposta i filtri e tocca "Salva come alert".'
             : 'Nessuna zona attiva: ricevi i nuovi annunci di tutta la Puglia. Per non riceverli, spegni "Nuovi annunci".'}
         </p>
         <div className="divide-y divide-slate-800">

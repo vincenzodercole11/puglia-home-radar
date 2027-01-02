@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Crosshair, Flame, Layers, LocateFixed, Ruler, Sparkles, X } from 'lucide-react';
+import { Crosshair, Layers, Maximize, Ruler, X } from 'lucide-react';
 import { MAP_PRESETS } from '../data/taxonomy';
 import { EnrichedListing, MacroAreaId } from '../types';
+import { clusterPoints } from '../utils/mapClusters';
 
 interface PugliaMapProps {
   listings: EnrichedListing[];
@@ -14,7 +15,6 @@ interface PugliaMapProps {
   onSelectListing: (listing: EnrichedListing) => void;
   onSelectMacroPreset: (area: MacroAreaId | 'all') => void;
   onResetFilters: () => void;
-  onSwitchToList?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -33,7 +33,7 @@ const TILE_LAYERS: Record<TileStyle, { label: string; url: string; attribution: 
     attribution: '&copy; OpenStreetMap contributors',
   },
   dark: {
-    label: 'Dark',
+    label: 'Scura',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
   },
@@ -90,6 +90,8 @@ function getPinClassAndBadge(
   return { cls: 'radar-pin-default', badge: item.daysOnMarket <= 7 ? 'NUOVO' : `${item.sqm}mq` };
 }
 
+const pick = ({ x, y }: L.Point) => ({ x, y });
+
 function isValidCoord(lat: unknown, lng: unknown): boolean {
   return (
     typeof lat === 'number' &&
@@ -113,14 +115,12 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   onSelectListing,
   onSelectMacroPreset,
   onResetFilters,
-  onSwitchToList,
   onNotify,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const markerMapRef = useRef<Map<string, L.Marker>>(new Map());
   const focusRingsLayerRef = useRef<L.LayerGroup | null>(null);
   const gpsLayerRef = useRef<L.LayerGroup | null>(null);
   const rulerLayerRef = useRef<L.LayerGroup | null>(null);
@@ -130,6 +130,8 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
   const [tileStyle, setTileStyle] = useState<TileStyle>('topo');
   const [pinMode, setPinMode] = useState<PinColorMode>('alerts');
   const [showFocusZones, setShowFocusZones] = useState<boolean>(true);
+  const [zoom, setZoom] = useState<number>(8);
+  const [showTools, setShowTools] = useState<boolean>(false);
   const [measureMode, setMeasureMode] = useState<boolean>(false);
   const [measurePts, setMeasurePts] = useState<L.LatLng[]>([]);
   const [measuredText, setMeasuredText] = useState<string | null>(null);
@@ -160,17 +162,12 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
         return;
       }
 
-      if (zones.length === 0 && valid.length === totalUnfilteredCount) {
-        map.setView([40.95, 16.95], 8, { animate: false });
-        return;
-      }
-
       const bounds = L.latLngBounds(valid.map((l) => [l.lat, l.lng] as [number, number]));
       if (bounds.isValid()) {
         if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
           map.setView(bounds.getCenter(), 14, { animate: false });
         } else {
-          map.fitBounds(bounds.pad(0.18), { maxZoom: 14, animate: false });
+          map.fitBounds(bounds.pad(0.06), { maxZoom: 14, animate: false });
         }
       }
     } catch {
@@ -190,7 +187,9 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       fadeAnimation: false,
     });
 
+    map.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    map.on('zoomend', () => setZoom(map.getZoom()));
 
     const tile = L.tileLayer(TILE_LAYERS[tileStyle].url, {
       attribution: TILE_LAYERS[tileStyle].attribution,
@@ -329,21 +328,49 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
     }
   }, [selectedId]);
 
-  // Render property markers ONLY when listings or pinMode change (NOT when selectedId changes!)
+  // Segnaposto: quelli che a questo zoom si coprirebbero diventano un gruppo con il numero di annunci
   useEffect(() => {
+    const map = mapRef.current;
     const group = markersLayerRef.current;
-    if (!group) return;
+    if (!map || !group) return;
     group.clearLayers();
-    markerMapRef.current.clear();
 
-    listings.forEach((item) => {
-      if (!isValidCoord(item.lat, item.lng)) return;
+    const points = listings
+      .filter((l) => l.id !== selectedId && isValidCoord(l.lat, l.lng))
+      .map((item) => ({ item, ...pick(map.project([item.lat, item.lng], zoom)) }));
+    const singles = listings.filter((l) => l.id === selectedId && isValidCoord(l.lat, l.lng));
+
+    clusterPoints(points, 92, 44).forEach((members) => {
+      if (members.length === 1 || zoom >= map.getMaxZoom() - 1) {
+        singles.push(...members.map((m) => m.item));
+        return;
+      }
+      const items = members.map((m) => m.item);
+      const bounds = L.latLngBounds(items.map((l) => [l.lat, l.lng] as [number, number]));
+      const from = Math.round(Math.min(...items.map((l) => l.currentPrice)) / 1000);
+      L.marker([items[0].lat, items[0].lng], {
+        icon: L.divIcon({
+          className: 'radar-pin-wrapper',
+          html: `<div class="radar-cluster" role="button" aria-label="${items.length} annunci da ${from} mila euro">${items.length}<small>da ${from}k</small></div>`,
+          iconSize: [58, 58],
+          iconAnchor: [29, 29],
+        }),
+      })
+        .on('click', () => {
+          const target = Math.max(map.getBoundsZoom(bounds.pad(0.2)), map.getZoom() + 2);
+          map.stop();
+          map.setView(bounds.getCenter(), Math.min(target, map.getMaxZoom()), { animate: false });
+        })
+        .addTo(group);
+    });
+
+    singles.forEach((item) => {
       const priceShort = `${Math.round(item.currentPrice / 1000)}k €`;
       const { cls, badge } = getPinClassAndBadge(item, pinMode);
       const safeTitle = (item.title || '').replace(/"/g, '&quot;');
 
       const html = `
-        <div class="radar-pin ${cls}" data-pin-id="${item.id}" title="${safeTitle}">
+        <div class="radar-pin ${cls}${item.id === selectedId ? ' is-selected' : ''}" data-pin-id="${item.id}" title="${safeTitle}">
           <span>${priceShort}</span>
           <span class="radar-pin-badge">${badge}</span>
         </div>
@@ -359,7 +386,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       const marker = L.marker([item.lat, item.lng], {
         icon,
         interactive: true,
-        zIndexOffset: item.dropFromInitialPct >= 10 ? 500 : 100,
+        zIndexOffset: item.id === selectedId ? 1000 : item.dropFromInitialPct >= 10 ? 500 : 100,
       });
 
       marker.on('click', () => {
@@ -375,24 +402,8 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
       });
 
       marker.addTo(group);
-      markerMapRef.current.set(item.id, marker);
     });
-  }, [listings, pinMode]);
-
-  // Toggle selected class in-place without tearing down DOM markers!
-  useEffect(() => {
-    markerMapRef.current.forEach((marker, id) => {
-      const el = marker.getElement()?.querySelector('.radar-pin');
-      if (!el) return;
-      if (id === selectedId) {
-        el.classList.add('is-selected');
-        marker.setZIndexOffset(1000);
-      } else {
-        el.classList.remove('is-selected');
-        marker.setZIndexOffset(100);
-      }
-    });
-  }, [selectedId, listings]);
+  }, [listings, pinMode, selectedId, zoom]);
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
@@ -443,7 +454,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl ${
+      className={`relative h-full w-full overflow-hidden bg-slate-900 lg:rounded-2xl lg:border lg:border-slate-800 lg:shadow-2xl ${
         tileStyle === 'dark' ? 'map-tiles-dark' : ''
       }`}
     >
@@ -458,7 +469,7 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
                 key={preset.id}
                 aria-pressed={active}
                 onClick={() => onSelectMacroPreset(preset.id)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-bold transition ${
                   active
                     ? 'bg-amber-500 text-slate-950 shadow-sm'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
@@ -471,95 +482,98 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <div className="no-scrollbar pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/90 p-1 shadow-xl backdrop-blur-md">
-            <button
-              onClick={handleLocateMe}
-              className="flex shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2 py-1 text-[11px] font-bold text-sky-300 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
-            >
-              <Crosshair className="h-3.5 w-3.5" />
-              Vicino a Me
-            </button>
-
-            <button
-              onClick={() => setPinMode((m) => (m === 'heatmap_sqm' ? 'alerts' : 'heatmap_sqm'))}
-              className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
-                pinMode === 'heatmap_sqm'
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <Flame className="h-3.5 w-3.5 text-amber-400" />
-              {pinMode === 'heatmap_sqm' ? 'Acquisto €/mq ON' : '€/mq'}
-            </button>
-
-            <button
-              onClick={() =>
-                setPinMode((m) => (m === 'heatmap_rent_sqm' ? 'alerts' : 'heatmap_rent_sqm'))
-              }
-              className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
-                pinMode === 'heatmap_rent_sqm'
-                  ? 'bg-teal-400 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-              title="Mostra canone medio di affitto al mq/mese nella zona"
-            >
-              <span>🔑 {pinMode === 'heatmap_rent_sqm' ? 'Affitto €/mq ON' : 'Affitto €/mq'}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setMeasureMode((v) => !v);
-                setMeasurePts([]);
-              }}
-              className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
-                measureMode
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <Ruler className="h-3.5 w-3.5" />
-              Misura
-            </button>
-
-            <button
-              onClick={() => safelyFrameListings(listings, activeMacroAreas)}
-              className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
-              title="Inquadra tutti i risultati filtrati"
-            >
-              <LocateFixed className="h-3.5 w-3.5 text-amber-400" />
-              <span>({listings.length})</span>
-            </button>
-          </div>
-
-          <div className="no-scrollbar pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/90 p-1 shadow-xl backdrop-blur-md">
-            <Layers className="ml-1 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            {(Object.keys(TILE_LAYERS) as TileStyle[]).map((style) => (
-              <button
-                key={style}
-                onClick={() => setTileStyle(style)}
-                className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
-                  tileStyle === style
-                    ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/50'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                }`}
-              >
-                {TILE_LAYERS[style].label}
-              </button>
-            ))}
-            <button
-              onClick={() => setShowFocusZones((v) => !v)}
-              className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
-                showFocusZones
-                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
-                  : 'text-slate-400 hover:bg-slate-800'
-              }`}
-            >
-              <Sparkles className="mr-0.5 inline h-3 w-3" />7 Zone
-            </button>
-          </div>
+        <div className="pointer-events-auto flex flex-col gap-2 self-end">
+          <button
+            onClick={() => setShowTools((v) => !v)}
+            aria-expanded={showTools}
+            aria-label="Opzioni mappa"
+            className={`flex h-12 w-12 items-center justify-center rounded-xl border shadow-lg ${
+              showTools || pinMode !== 'alerts'
+                ? 'border-amber-500 bg-amber-500 text-slate-950'
+                : 'border-slate-700 bg-slate-950 text-slate-100'
+            }`}
+          >
+            <Layers className="h-6 w-6" />
+          </button>
+          <button
+            onClick={handleLocateMe}
+            aria-label="Vicino a me"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-sky-300 shadow-lg"
+          >
+            <Crosshair className="h-6 w-6" />
+          </button>
+          <button
+            onClick={() => safelyFrameListings(listings, activeMacroAreas)}
+            aria-label="Inquadra tutti gli annunci"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-slate-100 shadow-lg"
+          >
+            <Maximize className="h-6 w-6" />
+          </button>
         </div>
       </div>
+
+      {showTools && (
+        <div className="absolute right-[68px] top-[60px] z-[550] w-64 space-y-3 rounded-2xl border border-slate-700 bg-slate-950 p-3.5 text-sm text-slate-200 shadow-2xl">
+          <div>
+            <div className="mb-1.5 font-semibold text-white">Cosa mostrare</div>
+            {(
+              [
+                ['alerts', 'Prezzo e avvisi'],
+                ['heatmap_sqm', 'Prezzo al mq'],
+                ['heatmap_rent_sqm', 'Affitto al mq'],
+              ] as [PinColorMode, string][]
+            ).map(([mode, label]) => (
+              <label key={mode} className="flex min-h-10 items-center gap-2.5">
+                <input
+                  type="radio"
+                  name="pin-mode"
+                  checked={pinMode === mode}
+                  onChange={() => setPinMode(mode)}
+                  className="h-4 w-4 accent-amber-500"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <div>
+            <div className="mb-1.5 font-semibold text-white">Sfondo</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(Object.keys(TILE_LAYERS) as TileStyle[]).map((style) => (
+                <button
+                  key={style}
+                  onClick={() => setTileStyle(style)}
+                  aria-pressed={tileStyle === style}
+                  className={`rounded-lg py-2.5 font-medium ${
+                    tileStyle === style ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-200'
+                  }`}
+                >
+                  {TILE_LAYERS[style].label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex min-h-10 items-center gap-2.5">
+            <input
+              type="checkbox"
+              checked={showFocusZones}
+              onChange={(e) => setShowFocusZones(e.target.checked)}
+              className="h-4 w-4 accent-amber-500"
+            />
+            Mostra i confini delle zone
+          </label>
+          <button
+            onClick={() => {
+              setMeasureMode(true);
+              setMeasurePts([]);
+              setShowTools(false);
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 py-2.5 font-medium"
+          >
+            <Ruler className="h-4 w-4" />
+            Misura una distanza
+          </button>
+        </div>
+      )}
 
       {/* Empty State Overlay when filters return 0 listings */}
       {listings.length === 0 && totalUnfilteredCount > 0 && (
@@ -577,16 +591,6 @@ export const PugliaMap: React.FC<PugliaMapProps> = ({
             Azzera Filtri e Mostra Tutti ({totalUnfilteredCount})
           </button>
         </div>
-      )}
-
-      {/* Floating Mobile Pill at Bottom Left to open Filtered List directly from Map */}
-      {listings.length > 0 && listings.length < totalUnfilteredCount && onSwitchToList && (
-        <button
-          onClick={onSwitchToList}
-          className="pointer-events-auto absolute bottom-4 left-3 z-[600] flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-xl sm:hidden"
-        >
-          📋 Apri Lista ({listings.length} filtrati)
-        </button>
       )}
 
       {measureMode && (
