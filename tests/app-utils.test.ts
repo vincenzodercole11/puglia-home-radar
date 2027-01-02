@@ -4,7 +4,6 @@ import { EnrichedListing, FilterState, PropertyListing, TelegramReminder, UserWo
 import { enrichListing, filterAndSortListings } from '../src/utils/alertEngine';
 import { mergeListings } from '../src/utils/listingMerge';
 import { advanceReminder } from '../src/utils/reminders';
-import { mergeIntoRemoteListings, redactReminder } from '../src/utils/telegram';
 import { toggleZone, ZONES } from '../src/utils/zones';
 import { mergeLocalSecrets, stripCloudSecrets } from '../src/utils/workspaceSecrets';
 
@@ -64,14 +63,6 @@ test('gli annunci non più online si vedono solo se seguiti o richiesti', () => 
 test('a parità di prezzo un grezzo vale meno di un abitabile', () => {
   const score = (condition: PropertyListing['condition']) => enrichListing(live(100000, { condition })).dealScore;
   assert.ok(score('grezzo_rudere') < score('abitabile'));
-});
-
-test('sync sul repo: lo storico del cron resta intatto e le note restano private', () => {
-  const custom = live(1, { id: 'bmk-1', isCustomWatchlist: true });
-  const merged = mergeIntoRemoteListings([live(100000)], [custom, live(1)]);
-  assert.deepEqual(merged.map((l) => [l.id, l.currentPrice]), [['bmk-1', 1], ['casa-1', 100000]]);
-  const rem = { id: 'r', title: 't', notes: 'segreto', targetPrice: 5 } as TelegramReminder;
-  assert.deepEqual(redactReminder(rem), { id: 'r', title: 't' });
 });
 
 test('un promemoria settimanale resta attivo dopo l’invio', () => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'puglia-home-radar-v12';
+const CACHE_NAME = 'puglia-home-radar-v13';
 const APP_SHELL = [
   './',
   './index.html',

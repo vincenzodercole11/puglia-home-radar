@@ -29,7 +29,6 @@ import { BeforeInstallPromptEvent, MobileAppModal } from './components/MobileApp
 import { UserAuthModal } from './components/UserAuthModal';
 import {
   canUserEditWorkspace,
-  canUserManageSystem,
   getSupabaseClient,
   handleNativeOAuthCallbackPayload,
   loadActiveProfileId,
@@ -77,6 +76,14 @@ import {
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
 import { isActiveListing, mergeListings } from './utils/listingMerge';
+import {
+  cacheListings,
+  clearCachedListings,
+  loadCachedListings,
+  publishToMonitor,
+  RadarData,
+  readRadarData,
+} from './utils/radarCloud';
 import { toggleZone, zonesLabel } from './utils/zones';
 import { normalizePrefs, wantsDrop } from './utils/notificationPrefs';
 import { sendLocalPwaNotification } from './utils/pwaPush';
@@ -97,7 +104,6 @@ import {
   formatListingTelegramHtml,
   formatReminderTelegramHtml,
   sendTelegramMessage,
-  syncWorkspaceToGitHub,
 } from './utils/telegram';
 
 const INITIAL_FILTERS: FilterState = {
@@ -153,7 +159,9 @@ export function App() {
   );
   const initialWs = useMemo(() => loadWorkspaceForProfile(activeProfileId), []);
 
-  const [baseListings, setBaseListings] = useState<PropertyListing[]>([]);
+  const [baseListings, setBaseListings] = useState<PropertyListing[]>(loadCachedListings);
+  const [radarStatus, setRadarStatus] = useState<RadarData['status'] | 'loading'>('loading');
+  const [hasMonitorKey, setHasMonitorKey] = useState<boolean>(false);
   const [customListings, setCustomListings] = useState<PropertyListing[]>(
     () => initialWs.customListings
   );
@@ -300,7 +308,7 @@ export function App() {
     }, 4500);
   };
 
-  // Fetch hourly live feed directly from GitHub main branch (with local bundle fallback) + fire local PWA notifications on newly detected price drops!
+  // Scarica gli annunci privati dal cloud e notifica i ribassi rispetto all'ultima visita su questo dispositivo
   const loadLiveListings = async (announceRefresh = false) => {
     const bust = `v=${Date.now()}`;
     const rawGithubListings = `https://raw.githubusercontent.com/vincenzodercole11/puglia-home-radar/main/public/data/listings.json?${bust}`;
@@ -369,16 +377,23 @@ export function App() {
       }
     };
 
+    const cloud = await readRadarData();
+    setRadarStatus(cloud.status);
+    if (cloud.status === 'ok') {
+      setHasMonitorKey(cloud.hasMonitorKey);
+      if (cloud.reminders.length > 0) setReminders((prev) => (prev.length > 0 ? prev : cloud.reminders));
+      if (cloud.listings) {
+        cacheListings(cloud.listings);
+        applyData(cloud.listings);
+        return;
+      }
+    }
+    // Transizione: finché il monitor non scrive sul cloud valgono ancora i file pubblici
     try {
       const r = await fetch(rawGithubListings, { cache: 'no-store' });
-      if (!r.ok) throw new Error('fallback');
-      const data: PropertyListing[] = await r.json();
-      applyData(data);
+      if (r.ok) applyData(await r.json());
     } catch {
-      fetch(`./data/listings.json?${bust}`, { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((data: PropertyListing[]) => applyData(data))
-        .catch(() => {});
+      // senza rete restano gli annunci in memoria sul dispositivo
     }
   };
 
@@ -401,17 +416,6 @@ export function App() {
       }
     };
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
-
-    if (reminders.length === 0) {
-      fetch(`./data/reminders.json?v=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((data: TelegramReminder[]) => {
-          if (Array.isArray(data) && data.length > 0) {
-            setReminders((prev) => (prev.length > 0 ? prev : data));
-          }
-        })
-        .catch(() => {});
-    }
 
     return () => {
       clearInterval(pollTimer);
@@ -655,6 +659,14 @@ export function App() {
     telegramCfg,
     notificationPrefs,
   ]);
+
+  // Dopo il login gli annunci diventano leggibili: non aspettare il prossimo controllo periodico
+  const loadedForUser = useRef<string | null>(null);
+  useEffect(() => {
+    if (isSyncingCloud) return;
+    if (cloudUserId && loadedForUser.current !== cloudUserId) loadLiveListings(false);
+    loadedForUser.current = cloudUserId;
+  }, [cloudUserId, isSyncingCloud]);
 
   // Annunci live + aggiunte e modifiche locali
   const allRawListings = useMemo(
@@ -987,23 +999,12 @@ export function App() {
     else notifyToast(`Errore Telegram: ${res.error}`);
   };
 
-  const handleSyncToGitHub = async () => {
-    if (!canUserManageSystem(activeProfile.role)) {
-      notifyToast('🔒 Solo un profilo Admin può sincronizzare file sul repository GitHub.');
-      return;
-    }
-    const res = await syncWorkspaceToGitHub(
-      telegramCfg,
+  const handlePublishToMonitor = async () => {
+    const { error } = await publishToMonitor(
       reminders,
       customListings.filter((l) => l.isCustomWatchlist)
     );
-    if (!res.ok) {
-      notifyToast(`Errore sync GitHub: ${res.error}`);
-    } else if (res.redacted) {
-      notifyToast('☁️ Sincronizzato. Il repository è pubblico: note e prezzi obiettivo restano sul dispositivo.');
-    } else {
-      notifyToast('☁️ Annunci e Reminder sincronizzati sul repository GitHub!');
-    }
+    notifyToast(error ? `Errore: ${error}` : '☁️ Reminder e annunci manuali consegnati al monitor!');
   };
 
   const pendingRemindersCount = reminders.filter((r) => !r.sent).length;
@@ -1253,6 +1254,27 @@ export function App() {
       )}
 
       {/* Toast Notification */}
+      {baseListings.length === 0 && radarStatus !== 'loading' && radarStatus !== 'ok' && (
+        <div className="fixed inset-x-4 top-1/3 z-[1200] mx-auto max-w-sm space-y-3 rounded-2xl border border-amber-500/40 bg-slate-950 p-5 text-center shadow-2xl">
+          <h2 className="text-base font-bold text-white">
+            {radarStatus === 'signed_out' ? 'Annunci privati' : radarStatus === 'denied' ? 'Account non abilitato' : 'Annunci non disponibili'}
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-300">
+            {radarStatus === 'signed_out'
+              ? 'Accedi con il tuo account per vedere gli annunci.'
+              : radarStatus === 'denied'
+                ? 'Gli annunci sono visibili solo al proprietario del radar.'
+                : 'Controlla la connessione e riprova.'}
+          </p>
+          <button
+            onClick={() => (radarStatus === 'error' ? loadLiveListings(true) : setShowAuthModal(true))}
+            className="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400"
+          >
+            {radarStatus === 'error' ? 'Riprova' : 'Accedi'}
+          </button>
+        </div>
+      )}
+
       {toast && (
         <div className="fixed bottom-5 right-5 z-[1400] flex items-center gap-2 rounded-xl border border-amber-500/50 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-amber-200 shadow-2xl backdrop-blur-md">
           <Bell className="h-4 w-4 text-amber-400" />
@@ -1695,7 +1717,10 @@ export function App() {
           setAlertRules((prev) => prev.filter((r) => r.id !== id))
         }
         onSaveConfig={setTelegramCfg}
-        onSyncToGitHub={handleSyncToGitHub}
+        isOwner={radarStatus === 'ok'}
+        hasMonitorKey={hasMonitorKey}
+        onMonitorKeyCreated={() => setHasMonitorKey(true)}
+        onPublishToMonitor={handlePublishToMonitor}
       />
 
       <AddListingModal
@@ -1786,6 +1811,9 @@ export function App() {
           await sb?.auth.signOut();
           setCloudUserId(null);
           setCloudUserEmail(null);
+          clearCachedListings();
+          setBaseListings([]);
+          setRadarStatus('signed_out');
           handleSwitchProfile('default');
           notifyToast('Disconnesso dal Cloud: tornato al profilo locale.');
         }}
