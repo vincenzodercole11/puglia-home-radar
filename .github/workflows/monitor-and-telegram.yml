@@ -24,7 +24,7 @@ on:
           - "true"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: monitor
@@ -62,17 +62,3 @@ jobs:
           FORCE_SCAN: ${{ github.event.inputs.force_scan || 'false' }}
           SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
         run: node scripts/monitor-providers.mjs
-
-      - name: Commit updated price history & live hourly listings
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [[ -n "$(git status --porcelain public/data/)" ]]; then
-            git add public/data/listings.json public/data/reminders.json
-            git commit -m "chore(radar): hourly Puglia listings & price history sync"
-            # main può essere avanzato durante la scansione
-            git pull --rebase origin "$GITHUB_REF_NAME"
-            git push
-          else
-            echo "No changes in public/data/ to commit."
-          fi

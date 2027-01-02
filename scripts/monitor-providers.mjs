@@ -47,8 +47,6 @@ import { TARGET_TOWNS } from './lib/towns.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const LISTINGS_PATH = path.join(ROOT, 'public', 'data', 'listings.json');
-const REMINDERS_PATH = path.join(ROOT, 'public', 'data', 'reminders.json');
 
 const DEFAULT_RULES_PATH = path.join(ROOT, 'src', 'data', 'defaultAlertRules.json');
 
@@ -288,23 +286,14 @@ const newListingsPush = (items) => ({
   url: selectUrl(items[0].id),
 });
 
-async function readJson(file, fallback) {
-  let raw;
-  try {
-    raw = await fs.readFile(file, 'utf8');
-  } catch (err) {
-    if (err.code === 'ENOENT') return fallback;
-    throw err;
-  }
-  // Un file corrotto deve fermare il job: ripartire da zero cancellerebbe lo storico
-  return JSON.parse(raw);
-}
-
 async function main() {
+  if (!MONITOR_KEY && !DRY_RUN) {
+    throw new Error('Manca il secret RADAR_MONITOR_KEY: crealo dal menu Telegram e chiave del monitor');
+  }
   // Se il cloud non risponde il job si ferma: ripartire da zero cancellerebbe lo storico
   const stored = MONITOR_KEY ? await cloudRpc('radar_monitor_load', { p_key: MONITOR_KEY }) : {};
-  const existing = stored.listings || (await readJson(LISTINGS_PATH, []));
-  const reminders = stored.reminders || (await readJson(REMINDERS_PATH, []));
+  const existing = stored.listings || [];
+  const reminders = stored.reminders || [];
   const now = new Date();
   let listings = existing;
   let drops = [];
@@ -406,7 +395,7 @@ async function main() {
   if (SEND_DIGEST) await sendDigestReport(activeListings, devices);
 
   const listingsChanged = JSON.stringify(listings) !== JSON.stringify(existing);
-  if (!DRY_RUN && MONITOR_KEY) {
+  if (!DRY_RUN) {
     const payload = {
       ...(listingsChanged || !stored.listings ? { p_listings: listings } : {}),
       ...(remindersChanged || !stored.reminders ? { p_reminders: reminders } : {}),
@@ -414,13 +403,6 @@ async function main() {
     if (Object.keys(payload).length > 0) {
       await cloudRpc('radar_monitor_save', { p_key: MONITOR_KEY, ...payload });
       console.log(`  [cloud] Salvati nell'archivio privato: ${Object.keys(payload).join(', ')}`);
-    }
-  } else if (!DRY_RUN) {
-    if (listingsChanged) {
-      await fs.writeFile(LISTINGS_PATH, JSON.stringify(listings, null, 2) + '\n', 'utf8');
-    }
-    if (remindersChanged) {
-      await fs.writeFile(REMINDERS_PATH, JSON.stringify(reminders, null, 2) + '\n', 'utf8');
     }
   }
 

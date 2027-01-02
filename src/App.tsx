@@ -313,9 +313,6 @@ export function App() {
 
   // Scarica gli annunci privati dal cloud e notifica i ribassi rispetto all'ultima visita su questo dispositivo
   const loadLiveListings = async (announceRefresh = false) => {
-    const bust = `v=${Date.now()}`;
-    const rawGithubListings = `https://raw.githubusercontent.com/vincenzodercole11/puglia-home-radar/main/public/data/listings.json?${bust}`;
-
     const applyData = (data: PropertyListing[]) => {
       if (!Array.isArray(data) || data.length === 0) return;
       setBaseListings(data);
@@ -388,15 +385,7 @@ export function App() {
       if (cloud.listings) {
         cacheListings(cloud.listings);
         applyData(cloud.listings);
-        return;
       }
-    }
-    // Transizione: finché il monitor non scrive sul cloud valgono ancora i file pubblici
-    try {
-      const r = await fetch(rawGithubListings, { cache: 'no-store' });
-      if (r.ok) applyData(await r.json());
-    } catch {
-      // senza rete restano gli annunci in memoria sul dispositivo
     }
   };
 
@@ -1203,7 +1192,7 @@ export function App() {
           onClick={() => openTelegram('settings')}
           className="flex shrink-0 items-center justify-between gap-3 bg-amber-500 px-4 py-2.5 text-left text-sm font-bold text-slate-950"
         >
-          Gli annunci sono ancora pubblici: crea la chiave del monitor
+          Il monitor non può salvare gli annunci: crea la sua chiave
           <span className="shrink-0 rounded-lg bg-slate-950 px-3 py-1.5 text-amber-300">Crea</span>
         </button>
       )}
