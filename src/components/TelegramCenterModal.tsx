@@ -19,6 +19,7 @@ import {
   TelegramConfig,
   TelegramReminder,
 } from '../types';
+import { MonitorKeyPanel } from './MonitorKeyPanel';
 import { zonesLabel } from '../utils/zones';
 import { formatEur } from '../utils/alertEngine';
 import { detectTelegramChatId, sendTelegramMessage } from '../utils/telegram';
@@ -38,7 +39,10 @@ interface TelegramCenterModalProps {
   onSendDigestNow: () => Promise<void>;
   onDeleteAlertRule: (id: string) => void;
   onSaveConfig: (cfg: TelegramConfig) => void;
-  onSyncToGitHub: () => Promise<void>;
+  isOwner: boolean;
+  hasMonitorKey: boolean;
+  onMonitorKeyCreated: () => void;
+  onPublishToMonitor: () => Promise<void>;
 }
 
 export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
@@ -56,7 +60,10 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
   onSendDigestNow,
   onDeleteAlertRule,
   onSaveConfig,
-  onSyncToGitHub,
+  isOwner,
+  hasMonitorKey,
+  onMonitorKeyCreated,
+  onPublishToMonitor,
 }) => {
   const [tab, setTab] = useState<'reminders' | 'rules' | 'settings'>('reminders');
 
@@ -214,7 +221,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
               }`}
             >
               <Settings className="h-3.5 w-3.5" />
-              Bot Token & GitHub Sync
+              Bot Token & Monitor
             </button>
           </div>
 
@@ -360,13 +367,13 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                   <span className="text-sm font-bold text-white">
                     Agenda Reminder & Scadenze ({reminders.length})
                   </span>
-                  {config.githubPat && (
+                  {isOwner && (
                     <button
-                      onClick={onSyncToGitHub}
+                      onClick={onPublishToMonitor}
                       className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
                     >
                       <CloudUpload className="h-3.5 w-3.5" />
-                      Sincronizza con Cron GitHub
+                      Consegna al monitor
                     </button>
                   )}
                 </div>
@@ -565,61 +572,11 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                 </div>
               </div>
 
-              {/* GitHub Actions 24/7 Cloud Sync */}
-              <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
-                <h3 className="text-sm font-bold text-white">
-                  2. Cron 24/7 su GitHub Actions (Senza Server)
-                </h3>
-                <p className="text-[11px] leading-relaxed text-slate-400">
-                  Il repository include il workflow <code>.github/workflows/monitor-and-telegram.yml</code> che gira automaticamente ogni ora su GitHub, controlla nuovi annunci, variazioni di prezzo e reminder in scadenza e invia gli alert su Telegram anche a PC spento.
-                  Aggiungi nei <strong>Repository Secrets</strong> su GitHub:
-                  <code className="ml-1 text-amber-300">TELEGRAM_BOT_TOKEN</code> e{' '}
-                  <code className="text-amber-300">TELEGRAM_CHAT_ID</code>.
-                </p>
-
-                <div className="border-t border-slate-800 pt-2">
-                  <div className="mb-2 font-semibold text-slate-300">
-                    Sync Diretto dalla Web App al Repo GitHub (Opzionale)
-                  </div>
-                  <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
-                    Token GitHub e Bot Token restano solo su questo dispositivo e non vengono salvati nel cloud. Se il repository è pubblico, note e prezzi obiettivo dei reminder non vengono inviati.
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={localCfg.githubOwner || ''}
-                      onChange={(e) => setLocalCfg({ ...localCfg, githubOwner: e.target.value })}
-                      placeholder="GitHub User (es. vincenzodercole11)"
-                      className="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-white"
-                    />
-                    <input
-                      type="text"
-                      value={localCfg.githubRepo || ''}
-                      onChange={(e) => setLocalCfg({ ...localCfg, githubRepo: e.target.value })}
-                      placeholder="Repo (es. puglia-home-radar)"
-                      className="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-white"
-                    />
-                  </div>
-                  <input
-                    type="password"
-                    value={localCfg.githubPat || ''}
-                    onChange={(e) => setLocalCfg({ ...localCfg, githubPat: e.target.value })}
-                    placeholder="GitHub Fine-Grained PAT (permesso Contents: Read & Write)"
-                    className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSaveConfig(localCfg);
-                      onSyncToGitHub();
-                    }}
-                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 font-bold text-emerald-200 hover:bg-emerald-500/25"
-                  >
-                    <CloudUpload className="h-4 w-4" />
-                    Salva & Sincronizza Annunci/Reminder sul Repo GitHub
-                  </button>
-                </div>
-              </div>
+              <MonitorKeyPanel
+                isOwner={isOwner}
+                hasMonitorKey={hasMonitorKey}
+                onCreated={onMonitorKeyCreated}
+              />
             </div>
           )}
         </div>

@@ -57,6 +57,7 @@ const SUPABASE_PUBLIC_PATH = path.join(ROOT, 'src', 'data', 'supabasePublic.json
 const DRY_RUN = process.argv.includes('--dry-run');
 const SKIP_HARVEST = process.argv.includes('--skip-harvest');
 const FORCE_SCAN = process.env.FORCE_SCAN === 'true' || process.argv.includes('--force-scan');
+const MONITOR_KEY = (process.env.RADAR_MONITOR_KEY || '').trim();
 const SEND_DIGEST = process.env.SEND_DIGEST === 'true' || process.argv.includes('--digest');
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
@@ -157,28 +158,33 @@ async function pushTo(sub, payload) {
   }
 }
 
-/** Preferenze scelte nell'app per il dispositivo; null se non è collegato a un profilo cloud. */
-async function loadPushSettings(endpoint) {
+/** Chiama una funzione del database con la chiave pubblica, riprovando sugli errori temporanei. */
+async function cloudRpc(name, args) {
   const pub = JSON.parse(await fs.readFile(SUPABASE_PUBLIC_PATH, 'utf8'));
   const url = (process.env.SUPABASE_URL || pub.url).trim().replace(/\/$/, '');
   const key = (process.env.SUPABASE_ANON_KEY || pub.publishableKey).trim();
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
-      const resp = await fetch(`${url}/rest/v1/rpc/radar_push_settings`, {
+      const resp = await fetch(`${url}/rest/v1/rpc/${name}`, {
         method: 'POST',
         headers: { apikey: key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_endpoint: endpoint }),
-        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify(args),
+        signal: AbortSignal.timeout(20000),
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      return await resp.json();
+      const text = await resp.text();
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} ${text.slice(0, 200)}`);
+      return text ? JSON.parse(text) : null;
     } catch (err) {
-      console.warn(`  [web-push] Preferenze non lette (tentativo ${attempt}):`, err.message);
+      console.warn(`  [cloud] ${name} (tentativo ${attempt}):`, err.message);
+      if (attempt === 3) throw err;
       await sleep(attempt * 2000);
     }
   }
-  return null;
 }
+
+/** Preferenze scelte nell'app per il dispositivo; null se non è collegato a un profilo cloud. */
+const loadPushSettings = (endpoint) =>
+  cloudRpc('radar_push_settings', { p_endpoint: endpoint }).catch(() => null);
 
 async function loadDevices(defaultRules) {
   const devices = [];
@@ -235,7 +241,9 @@ async function telegramTo(token, chatId, text) {
 }
 
 async function sendTelegram(htmlText) {
-  if (DRY_RUN || !BOT_TOKEN || !CHAT_ID) {
+  if (!BOT_TOKEN || !CHAT_ID || DRY_RUN) {
+    // I log di GitHub Actions sono pubblici: l'anteprima si vede solo in prova
+    if (!DRY_RUN) return false;
     console.log('\n--- [TELEGRAM PREVIEW / NON INVIATO] ---');
     console.log(htmlText.replace(/<[^>]+>/g, ''));
     console.log('----------------------------------------');
@@ -293,8 +301,10 @@ async function readJson(file, fallback) {
 }
 
 async function main() {
-  const existing = await readJson(LISTINGS_PATH, []);
-  const reminders = await readJson(REMINDERS_PATH, []);
+  // Se il cloud non risponde il job si ferma: ripartire da zero cancellerebbe lo storico
+  const stored = MONITOR_KEY ? await cloudRpc('radar_monitor_load', { p_key: MONITOR_KEY }) : {};
+  const existing = stored.listings || (await readJson(LISTINGS_PATH, []));
+  const reminders = stored.reminders || (await readJson(REMINDERS_PATH, []));
   const now = new Date();
   let listings = existing;
   let drops = [];
@@ -396,7 +406,16 @@ async function main() {
   if (SEND_DIGEST) await sendDigestReport(activeListings, devices);
 
   const listingsChanged = JSON.stringify(listings) !== JSON.stringify(existing);
-  if (!DRY_RUN) {
+  if (!DRY_RUN && MONITOR_KEY) {
+    const payload = {
+      ...(listingsChanged || !stored.listings ? { p_listings: listings } : {}),
+      ...(remindersChanged || !stored.reminders ? { p_reminders: reminders } : {}),
+    };
+    if (Object.keys(payload).length > 0) {
+      await cloudRpc('radar_monitor_save', { p_key: MONITOR_KEY, ...payload });
+      console.log(`  [cloud] Salvati nell'archivio privato: ${Object.keys(payload).join(', ')}`);
+    }
+  } else if (!DRY_RUN) {
     if (listingsChanged) {
       await fs.writeFile(LISTINGS_PATH, JSON.stringify(listings, null, 2) + '\n', 'utf8');
     }

@@ -58,6 +58,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           # Opzionale: regole per i nuovi annunci sul canale Telegram (JSON, stesso formato di src/data/defaultAlertRules.json)
           ALERT_RULES_JSON: ${{ secrets.ALERT_RULES_JSON }}
+          RADAR_MONITOR_KEY: ${{ secrets.RADAR_MONITOR_KEY }}
           FORCE_SCAN: ${{ github.event.inputs.force_scan || 'false' }}
           SEND_DIGEST: ${{ github.event.inputs.send_digest || 'false' }}
         run: node scripts/monitor-providers.mjs
