@@ -143,6 +143,7 @@ async function pushTo(sub, payload) {
   if (DRY_RUN || !webpush || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return false;
   try {
     await webpush.sendNotification(sub, JSON.stringify(payload));
+    console.log('  [web-push] Notifica accettata dal servizio push');
     return true;
   } catch (err) {
     console.warn('  [web-push] Invio fallito:', err.statusCode || err.message);
@@ -267,6 +268,11 @@ async function main() {
   }
 
   const profiles = await loadCloudProfiles();
+  const devices = channelSubscriptions().length;
+  console.log(`  [web-push] Dispositivi configurati: ${devices}`);
+  if (WEB_PUSH_SUBSCRIPTIONS_RAW && devices === 0) {
+    console.warn('::warning::WEB_PUSH_SUBSCRIPTIONS non è leggibile: incolla il token completo, da [{ a }]');
+  }
 
   for (const drop of drops) {
     await sendTelegram(formatDropMessage(drop));
