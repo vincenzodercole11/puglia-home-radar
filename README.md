@@ -47,9 +47,11 @@ Applicazione web statica + pipeline serverless su **GitHub Pages & GitHub Action
 - Un annuncio assente dalle pagine di ricerca viene ricontrollato sulla sua pagina. Diventa "Rimosso" se la pagina non esiste più, "Non più rilevato" se non si trova da 48 ore, ed è eliminato dopo 60 giorni. Se un portale non risponde non cambia nulla.
 - Su Telegram arrivano i **ribassi** e i **nuovi annunci** che rispettano le regole di alert: quelle salvate nell'app se il proprietario del canale ha un profilo cloud, altrimenti il secret `ALERT_RULES_JSON`, altrimenti `src/data/defaultAlertRules.json`.
 
+- Le **notifiche push** seguono le scelte fatte nell'app (pulsante smartphone): tipo di notifica, ribasso minimo, tipo di immobile e zone. Il monitor le legge dal profilo cloud collegato al dispositivo; senza profilo usa quelle predefinite.
+
 ## Cloud Supabase (opzionale)
 
-Esegui `supabase/migrations/20270102_secure_profiles.sql` nel SQL Editor. Lo script si può rieseguire anche su un progetto già in uso: limita ogni utente al proprio profilo e cancella i token salvati dalle versioni precedenti. Token GitHub e Bot Token restano solo sul dispositivo; gli alert personali partono dal bot configurato in `TELEGRAM_BOT_TOKEN`, che ogni utente deve avviare con `/start`.
+Esegui nel SQL Editor `supabase/migrations/20270102_secure_profiles.sql` e poi `20270102_push_settings.sql`. Lo script si può rieseguire anche su un progetto già in uso: limita ogni utente al proprio profilo e cancella i token salvati dalle versioni precedenti. Token GitHub e Bot Token restano solo sul dispositivo; gli alert personali partono dal bot configurato in `TELEGRAM_BOT_TOKEN`, che ogni utente deve avviare con `/start`.
 
 ## Sviluppo locale
 

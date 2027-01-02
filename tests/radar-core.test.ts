@@ -142,3 +142,23 @@ test('promemoria ricorrente: prossima scadenza sempre futura', () => {
   assert.equal(core.nextDueAt(rem, now), '2027-01-11T08:00:00.000Z');
   assert.equal(core.nextDueAt({ ...rem, repeat: 'once' }, now), null);
 });
+
+test('preferenze push: ogni tipo si spegne da solo e l’interruttore generale spegne tutto', () => {
+  const [item] = seed([{ id: 1, price: 100000 }]);
+  const all = core.pushFilter();
+  assert.deepEqual([all.drop(item, 1), all.newListing(item), all.reminders, all.digest], [true, true, true, true]);
+
+  const noDrops = core.pushFilter({ prefs: { drops: false } });
+  assert.deepEqual([noDrops.drop(item, 50), noDrops.newListing(item), noDrops.digest], [false, true, true]);
+
+  const off = core.pushFilter({ prefs: { enabled: false } });
+  assert.deepEqual([off.drop(item, 50), off.newListing(item), off.reminders, off.digest], [false, false, false, false]);
+
+  const picky = core.pushFilter({ prefs: { minDropPct: 10, categories: ['villa'] } });
+  assert.equal(picky.drop({ ...item, category: 'villa' }, 9), false);
+  assert.equal(picky.drop({ ...item, category: 'villa' }, 10), true);
+  assert.equal(picky.drop(item, 50), false);
+
+  const zone = core.pushFilter({ rules: [{ active: true, macroArea: 'terra_di_bari' }] });
+  assert.equal(zone.newListing(item), false);
+});

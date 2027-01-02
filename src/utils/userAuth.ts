@@ -8,6 +8,8 @@ import {
   UserWorkspaceSnapshot,
 } from '../types';
 import defaultAlertRules from '../data/defaultAlertRules.json';
+import supabasePublic from '../data/supabasePublic.json';
+import { normalizePrefs } from './notificationPrefs';
 import { AppUpdater } from './appUpdater';
 import { stripCloudSecrets } from './workspaceSecrets';
 
@@ -66,6 +68,7 @@ const LEGACY_KEYS = {
   reminders: 'phr_reminders_v2',
   alertRules: 'phr_alert_rules_v2',
   telegramCfg: 'phr_telegram_cfg_v1',
+  notificationPrefs: 'phr_notification_prefs_v1',
 };
 
 const AVATAR_COLORS = [
@@ -188,6 +191,9 @@ export function loadWorkspaceForProfile(profileId: string): UserWorkspaceSnapsho
       localStorage.getItem(profileStorageKey(profileId, 'telegramCfg')),
       getDefaultTelegramConfig()
     ),
+    notificationPrefs: normalizePrefs(
+      safeParse(localStorage.getItem(profileStorageKey(profileId, 'notificationPrefs')), null)
+    ),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -221,6 +227,10 @@ export function saveWorkspaceForProfile(
       profileStorageKey(profileId, 'telegramCfg'),
       JSON.stringify(snapshot.telegramCfg)
     );
+    localStorage.setItem(
+      profileStorageKey(profileId, 'notificationPrefs'),
+      JSON.stringify(normalizePrefs(snapshot.notificationPrefs))
+    );
   } catch {
     // ignore storage quota errors
   }
@@ -231,8 +241,8 @@ export interface SupabaseRuntimeConfig {
   anonKey: string;
 }
 
-const DEFAULT_SUPABASE_URL = 'https://snnivmxqcwdchwrsvxtr.supabase.co';
-const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jiqQPgUXU32NVse7u39VRg_EQvipY4m';
+const DEFAULT_SUPABASE_URL = supabasePublic.url;
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = supabasePublic.publishableKey;
 
 export function getSupabaseConfig(): SupabaseRuntimeConfig | null {
   try {
@@ -405,7 +415,8 @@ export async function pushCloudUserWorkspace(
       team_code: profile.teamCode || null,
       app_state: stripCloudSecrets(workspace),
       telegram_chat_id: workspace.telegramCfg.chatId || null,
-      push_subscription: pushSubJson,
+      // Un dispositivo senza push non deve cancellare quello registrato
+      ...(pushSubJson ? { push_subscription: pushSubJson } : {}),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' }

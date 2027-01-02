@@ -597,3 +597,26 @@ export function nextDueAt(reminder, now = new Date()) {
   const periods = Math.max(1, Math.floor((now.getTime() - due) / step) + 1);
   return new Date(due + periods * step).toISOString();
 }
+
+const DEFAULT_PREFS = {
+  enabled: true,
+  drops: true,
+  newListings: true,
+  reminders: true,
+  digest: true,
+  minDropPct: 0,
+  categories: [],
+};
+
+/** Decide cosa inviare a un dispositivo in base alle scelte fatte nell'app. */
+export function pushFilter({ prefs, rules } = {}) {
+  const p = { ...DEFAULT_PREFS, ...(prefs || {}) };
+  const categoryOk = (item) => !p.categories?.length || p.categories.includes(item.category);
+  return {
+    drop: (item, dropPct) => p.enabled && p.drops && dropPct >= p.minDropPct && categoryOk(item),
+    newListing: (item) =>
+      p.enabled && p.newListings && categoryOk(item) && matchesAnyRule(item, rules, { type: 'new' }),
+    reminders: p.enabled && p.reminders,
+    digest: p.enabled && p.digest,
+  };
+}

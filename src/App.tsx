@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   BarChart3,
@@ -65,6 +65,7 @@ import {
   FilterState,
   ListingUserMeta,
   MacroAreaId,
+  NotificationPrefs,
   PropertyListing,
   ProviderId,
   RadarUserProfile,
@@ -76,6 +77,7 @@ import {
 import { computeQuickFinancials, CRM_STAGES } from './utils/financeEngine';
 import { handleExternalLinkClick, normalizeExternalUrl } from './utils/openExternal';
 import { isActiveListing, mergeListings } from './utils/listingMerge';
+import { normalizePrefs, wantsDrop } from './utils/notificationPrefs';
 import { sendLocalPwaNotification } from './utils/pwaPush';
 import { advanceReminder } from './utils/reminders';
 import {
@@ -171,6 +173,13 @@ export function App() {
   const [reminders, setReminders] = useState<TelegramReminder[]>(() => initialWs.reminders);
   const [alertRules, setAlertRules] = useState<SavedAlertRule[]>(() => initialWs.alertRules);
   const [telegramCfg, setTelegramCfg] = useState<TelegramConfig>(() => initialWs.telegramCfg);
+
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(() =>
+    normalizePrefs(initialWs.notificationPrefs)
+  );
+  // Il controllo periodico degli annunci vive in un effetto avviato una volta sola
+  const notificationPrefsRef = useRef(notificationPrefs);
+  notificationPrefsRef.current = notificationPrefs;
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === activeProfileId) || profiles[0],
@@ -328,7 +337,17 @@ export function App() {
 
         for (const item of data) {
           const prevPrice = prevMap[item.id];
-          if (hadPrevSnapshot && prevPrice && item.currentPrice < prevPrice && notifiedCount < 3) {
+          if (
+            hadPrevSnapshot &&
+            prevPrice &&
+            item.currentPrice < prevPrice &&
+            notifiedCount < 3 &&
+            wantsDrop(
+              notificationPrefsRef.current,
+              item.category,
+              ((prevPrice - item.currentPrice) / prevPrice) * 100
+            )
+          ) {
             const diff = prevPrice - item.currentPrice;
             sendLocalPwaNotification(
               `📉 Ribasso a ${item.municipality} (-${formatEur(diff)})`,
@@ -481,6 +500,7 @@ export function App() {
       reminders,
       alertRules,
       telegramCfg,
+      notificationPrefs,
       updatedAt: new Date().toISOString(),
     });
     const nextWs = loadWorkspaceForProfile(nextProfileId);
@@ -492,6 +512,7 @@ export function App() {
     setReminders(nextWs.reminders);
     setAlertRules(nextWs.alertRules);
     setTelegramCfg(nextWs.telegramCfg);
+    setNotificationPrefs(normalizePrefs(nextWs.notificationPrefs));
     setSelectedId(null);
     setCompareIds([]);
     const found = profiles.find((p) => p.id === nextProfileId);
@@ -567,6 +588,7 @@ export function App() {
       setReminders(targetWs.reminders);
       setAlertRules(targetWs.alertRules);
       setTelegramCfg(targetWs.telegramCfg);
+      setNotificationPrefs(normalizePrefs(targetWs.notificationPrefs));
       setLastCloudSyncAt(
         new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
       );
@@ -599,6 +621,7 @@ export function App() {
       reminders,
       alertRules,
       telegramCfg,
+      notificationPrefs,
       updatedAt: new Date().toISOString(),
     };
     saveWorkspaceForProfile(activeProfile.id, snapshot);
@@ -629,6 +652,7 @@ export function App() {
     reminders,
     alertRules,
     telegramCfg,
+    notificationPrefs,
   ]);
 
   // Annunci live + aggiunte e modifiche locali
@@ -743,11 +767,13 @@ export function App() {
           const linked = enrichedListings.find((l) => l.id === rem.listingId);
 
           // 1. Fire PWA Native System Notification
-          sendLocalPwaNotification(
-            `⏰ Reminder Puglia Radar`,
-            `${rem.title}${rem.municipality ? ` (${rem.municipality})` : ''}`,
-            rem.listingId
-          );
+          if (notificationPrefs.enabled && notificationPrefs.reminders) {
+            sendLocalPwaNotification(
+              `⏰ Reminder Puglia Radar`,
+              `${rem.title}${rem.municipality ? ` (${rem.municipality})` : ''}`,
+              rem.listingId
+            );
+          }
 
           // 2. Fire Telegram message if configured
           if (telegramCfg.botToken && telegramCfg.chatId) {
@@ -770,7 +796,7 @@ export function App() {
       });
     }, 25000);
     return () => clearInterval(timer);
-  }, [reminders, telegramCfg, enrichedListings]);
+  }, [reminders, telegramCfg, enrichedListings, notificationPrefs]);
 
   // KPI metrics across all 7 Puglia Macrozones
   const kpis = useMemo(() => {
@@ -1738,6 +1764,7 @@ export function App() {
                 reminders,
                 alertRules,
                 telegramCfg,
+                notificationPrefs,
                 updatedAt: new Date().toISOString(),
               }
             );
@@ -1788,6 +1815,17 @@ export function App() {
         isOpen={showAppModal}
         installPrompt={installPrompt}
         isStandalone={isStandalone}
+        notificationPrefs={notificationPrefs}
+        isCloudActive={Boolean(cloudUserId) && activeProfile.id === `sb_${cloudUserId}`}
+        onChangeNotificationPrefs={(next) => {
+          if (!requireEditPermission('cambiare le notifiche')) return;
+          setNotificationPrefs(next);
+        }}
+        alertRules={alertRules}
+        onToggleAlertRule={(id) => {
+          if (!requireEditPermission('cambiare le notifiche')) return;
+          setAlertRules((prev) => prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r)));
+        }}
         lastHourlySyncLabel={lastHourlySyncLabel}
         onClose={() => setShowAppModal(false)}
         onTriggerPwaInstall={async () => {
