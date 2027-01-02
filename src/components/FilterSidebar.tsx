@@ -110,12 +110,12 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   ];
 
   return (
-    <aside className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/95 shadow-xl">
+    <aside className="flex h-full flex-col overflow-hidden bg-slate-900/95 lg:rounded-2xl lg:border lg:border-slate-800 lg:shadow-xl">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-amber-400" />
-          <h2 className="text-sm font-bold text-white">Tassonomia & Filtri</h2>
+          <Filter className="hidden h-4 w-4 text-amber-400 lg:block" />
+          <h2 className="hidden text-sm font-bold text-white lg:block">Filtri</h2>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-bold ${
               filteredCount > 0
@@ -123,7 +123,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 : 'bg-rose-500/20 text-rose-300'
             }`}
           >
-            {filteredCount}/{totalCount}
+            {filteredCount} di {totalCount} annunci
           </span>
         </div>
         <button
@@ -132,7 +132,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           title="Azzera tutti i filtri"
         >
           <RotateCcw className="h-3.5 w-3.5 text-amber-400" />
-          Reset
+          Azzera
         </button>
       </div>
 
@@ -633,7 +633,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           }`}
         >
           <BellPlus className="h-4 w-4" />
-          Salva Filtro come Alert Telegram
+          Salva come alert
         </button>
       </div>
     </aside>

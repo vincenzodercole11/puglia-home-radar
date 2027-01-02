@@ -177,7 +177,7 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-900 shadow-2xl">
+    <div className="flex h-full flex-col overflow-hidden lg:rounded-2xl lg:border border-slate-700/90 bg-slate-900 shadow-2xl">
       {/* Header */}
       <div className="border-b border-slate-800 bg-slate-950/90 p-3.5">
         <div className="flex items-start justify-between gap-2">
@@ -226,29 +226,30 @@ export const ListingDetailDrawer: React.FC<ListingDetailDrawerProps> = ({
           <div className="flex shrink-0 items-center gap-1">
             <button
               onClick={() => onToggleCompare(listing.id)}
-              className={`rounded-lg p-1.5 transition ${
+              className={`rounded-lg p-2.5 transition lg:p-1.5 ${
                 isCompared
                   ? 'bg-violet-500/25 text-violet-300 ring-1 ring-violet-400/50'
                   : 'text-slate-400 hover:bg-slate-800 hover:text-white'
               }`}
               title="Aggiungi/rimuovi dal Comparatore"
             >
-              <Scale className="h-4 w-4" />
+              <Scale className="h-5 w-5 lg:h-4 lg:w-4" />
             </button>
             <button
               onClick={() => onToggleFavorite(listing.id)}
-              className={`rounded-lg p-1.5 transition ${
+              className={`rounded-lg p-2.5 transition lg:p-1.5 ${
                 isFavorite ? 'bg-yellow-500/20 text-yellow-300' : 'text-slate-400 hover:bg-slate-800'
               }`}
               title="Salva tra i preferiti"
             >
-              <Star className="h-4 w-4" fill={isFavorite ? 'currentColor' : 'none'} />
+              <Star className="h-5 w-5 lg:h-4 lg:w-4" fill={isFavorite ? 'currentColor' : 'none'} />
             </button>
             <button
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+              aria-label="Chiudi scheda"
+              className="rounded-lg p-2 text-slate-200 hover:bg-slate-800 hover:text-white lg:p-1.5"
             >
-              <X className="h-4 w-4" />
+              <X className="h-6 w-6 lg:h-4 lg:w-4" />
             </button>
           </div>
         </div>

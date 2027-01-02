@@ -4,6 +4,7 @@ import { EnrichedListing, FilterState, PropertyListing, TelegramReminder, UserWo
 import { enrichListing, filterAndSortListings } from '../src/utils/alertEngine';
 import { mergeListings } from '../src/utils/listingMerge';
 import { advanceReminder } from '../src/utils/reminders';
+import { clusterPoints } from '../src/utils/mapClusters';
 import { toggleZone, ZONES } from '../src/utils/zones';
 import { mergeLocalSecrets, stripCloudSecrets } from '../src/utils/workspaceSecrets';
 
@@ -78,4 +79,10 @@ test('zone: scelta multipla, e tutte selezionate equivale a nessun filtro', () =
   const all = ZONES.map((z) => z.id);
   assert.equal(all.length, 7);
   assert.deepEqual(toggleZone(all.slice(0, 6), all[6]), []);
+});
+
+test('mappa: i segnaposto vicini si raggruppano senza perderne nessuno', () => {
+  const pts = [[0, 0], [50, 10], [200, 0], [210, 80]].map(([x, y], item) => ({ item, x, y }));
+  const groups = clusterPoints(pts, 92, 44).map((g) => g.map((p) => p.item));
+  assert.deepEqual(groups, [[0, 1], [2], [3]]);
 });

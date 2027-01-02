@@ -236,7 +236,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   };
 
   return (
-    <div className="safe-app-shell fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-md">
+    <div className="app-modal safe-app-shell fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-md">
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3.5">
@@ -249,7 +249,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-extrabold text-white">
-                  Account, Login & Differenziazione Utenti
+                  Account
                 </h2>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -267,9 +267,10 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+            aria-label="Chiudi"
+            className="rounded-lg p-2.5 text-slate-300 hover:bg-slate-800 hover:text-white lg:p-1.5"
           >
-            <X className="h-4 w-4" />
+            <X className="h-6 w-6 lg:h-5 lg:w-5" />
           </button>
         </div>
 
@@ -284,7 +285,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            Profili & Ruoli ({profiles.length})
+            Profili ({profiles.length})
           </button>
           <button
             onClick={() => setTab('cloud')}

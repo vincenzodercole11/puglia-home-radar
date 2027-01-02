@@ -37,7 +37,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   const maxLongYield = Math.max(...items.map((x) => x.grossLongTermYieldPct));
 
   return (
-    <div className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
+    <div className="app-modal safe-app-shell fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-5 py-4">

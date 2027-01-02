@@ -155,10 +155,10 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
+    <div className="app-modal safe-app-shell fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm">
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-5 py-4 relative pr-16 lg:pr-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
               <BarChart3 className="h-5 w-5" />
@@ -183,9 +183,10 @@ export const MarketAnalyticsModal: React.FC<MarketAnalyticsModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+              aria-label="Chiudi"
+              className="absolute right-3 top-3 rounded-lg p-2.5 text-slate-300 hover:bg-slate-800 hover:text-white lg:static lg:p-1.5"
             >
-              <X className="h-5 w-5" />
+              <X className="h-6 w-6 lg:h-5 lg:w-5" />
             </button>
           </div>
         </div>

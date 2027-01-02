@@ -27,6 +27,7 @@ import { detectTelegramChatId, sendTelegramMessage } from '../utils/telegram';
 interface TelegramCenterModalProps {
   isOpen: boolean;
   initialListing?: EnrichedListing | null;
+  initialTab: TelegramTab;
   reminders: TelegramReminder[];
   alertRules: SavedAlertRule[];
   config: TelegramConfig;
@@ -45,9 +46,12 @@ interface TelegramCenterModalProps {
   onPublishToMonitor: () => Promise<void>;
 }
 
+export type TelegramTab = 'reminders' | 'rules' | 'settings';
+
 export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
   isOpen,
   initialListing,
+  initialTab,
   reminders,
   alertRules,
   config,
@@ -65,7 +69,11 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
   onMonitorKeyCreated,
   onPublishToMonitor,
 }) => {
-  const [tab, setTab] = useState<'reminders' | 'rules' | 'settings'>('reminders');
+  const [tab, setTab] = useState<TelegramTab>(initialTab);
+
+  React.useEffect(() => {
+    if (isOpen && !initialListing) setTab(initialTab);
+  }, [isOpen, initialTab, initialListing]);
 
   // New reminder form
   const defaultDue = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 16);
@@ -116,7 +124,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
       dueAt: new Date(dueAt).toISOString(),
       listingId: linked?.id,
       listingTitle: linked?.title,
-      municipality: linked?.municipality || 'BAT & Salento',
+      municipality: linked?.municipality || 'Puglia',
       targetPrice: targetPrice ? Number(targetPrice) : undefined,
       notes: notes.trim() || undefined,
       repeat,
@@ -162,7 +170,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
+    <div className="app-modal safe-app-shell fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
       <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-4">
@@ -172,56 +180,57 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">
-                Centro Telegram · Reminder & Alert Automatici
+                Reminder, alert e Telegram
               </h2>
               <p className="text-xs text-slate-400">
-                Notifiche istantanee dal browser + cron job automatico 24/7 su GitHub Actions
+                Il monitor controlla anche a telefono spento
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            aria-label="Chiudi"
+            className="rounded-lg p-2.5 text-slate-300 hover:bg-slate-800 hover:text-white lg:p-1.5"
           >
-            <X className="h-5 w-5" />
+            <X className="h-6 w-6 lg:h-5 lg:w-5" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/50 px-5 py-2">
-          <div className="flex gap-2">
+        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/50 px-3 py-2 lg:px-5">
+          <div className="grid w-full grid-cols-3 gap-1 lg:flex lg:w-auto lg:gap-2">
             <button
               onClick={() => setTab('reminders')}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition lg:px-3 lg:py-1.5 ${
                 tab === 'reminders'
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              <CalendarClock className="h-3.5 w-3.5" />
+              <CalendarClock className="hidden h-3.5 w-3.5 sm:block" />
               Reminder ({reminders.filter((r) => !r.sent).length})
             </button>
             <button
               onClick={() => setTab('rules')}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition lg:px-3 lg:py-1.5 ${
                 tab === 'rules'
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              <BellRing className="h-3.5 w-3.5" />
-              Regole Alert ({alertRules.length})
+              <BellRing className="hidden h-3.5 w-3.5 sm:block" />
+              Regole ({alertRules.length})
             </button>
             <button
               onClick={() => setTab('settings')}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition lg:px-3 lg:py-1.5 ${
                 tab === 'settings'
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              <Settings className="h-3.5 w-3.5" />
-              Bot Token & Monitor
+              <Settings className="hidden h-3.5 w-3.5 sm:block" />
+              Collegamenti
             </button>
           </div>
 
@@ -231,7 +240,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
               className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25"
             >
               <Send className="h-3.5 w-3.5" />
-              Invia Digest BAT & Salento Ora
+              Invia digest ora
             </button>
           </div>
         </div>
@@ -465,7 +474,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
               </p>
               {alertRules.length === 0 ? (
                 <div className="rounded-xl border border-slate-800 bg-slate-950 p-6 text-center text-slate-400">
-                  Nessuna regola personalizzata salvata. Imposta i tuoi filtri a sinistra e clicca <strong>"Salva Filtro come Alert Telegram"</strong>.
+                  Nessuna regola personalizzata salvata. Imposta i filtri e tocca <strong>"Salva come alert"</strong>.
                 </div>
               ) : (
                 alertRules.map((rule) => (
@@ -496,9 +505,14 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
 
           {tab === 'settings' && (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <MonitorKeyPanel
+                isOwner={isOwner}
+                hasMonitorKey={hasMonitorKey}
+                onCreated={onMonitorKeyCreated}
+              />
               {/* Telegram Bot Config */}
               <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
-                <h3 className="text-sm font-bold text-white">1. Connessione Bot Telegram</h3>
+                <h3 className="text-sm font-bold text-white">Bot Telegram (facoltativo)</h3>
                 <ol className="list-decimal space-y-1 pl-4 text-[11px] text-slate-400">
                   <li>Apri Telegram, cerca <strong>@BotFather</strong> e invia <code>/newbot</code> per ottenere il <strong>Bot Token</strong>.</li>
                   <li>Apri la chat col tuo nuovo bot e premi <strong>Avvia</strong> (<code>/start</code>).</li>
@@ -518,7 +532,7 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
 
                 <div>
                   <label className="mb-1 block text-slate-400">Telegram Chat ID</label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={localCfg.chatId}
@@ -572,11 +586,6 @@ export const TelegramCenterModal: React.FC<TelegramCenterModalProps> = ({
                 </div>
               </div>
 
-              <MonitorKeyPanel
-                isOwner={isOwner}
-                hasMonitorKey={hasMonitorKey}
-                onCreated={onMonitorKeyCreated}
-              />
             </div>
           )}
         </div>

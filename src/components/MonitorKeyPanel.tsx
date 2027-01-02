@@ -38,7 +38,7 @@ export const MonitorKeyPanel: React.FC<Props> = ({ isOwner, hasMonitorKey, onCre
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
-      <h3 className="text-sm font-bold text-white">2. Chiave del monitor</h3>
+      <h3 className="text-sm font-bold text-white">Chiave del monitor</h3>
       <p className="text-[11px] leading-relaxed text-slate-400">
         Il monitor gira su GitHub anche a telefono spento. Con questa chiave legge e salva gli annunci nel tuo
         archivio privato, e non può accedere ad altro.
